@@ -1,0 +1,10 @@
+{
+  "name": "nathula-hill-climb",
+  "version": "1.1.0",
+  "description": "Class 8 NCERT friction game: drive from Gangtok to Nathula. Plain HTML/JS/CSS + local three.js, no dependencies.",
+  "type": "module",
+  "scripts": {
+    "start": "python3 serve.py"
+  },
+  "license": "ISC"
+}

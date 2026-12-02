@@ -1,0 +1,7 @@
+// Interface labels in English, Nepali and Hindi. Teaching text is English for
+// now; Nepali and Hindi versions go to a Sikkim science teacher for review.
+export const UI = {
+  en: { kicker: 'Class 8 Science · Friction', lede: 'Drive from Gangtok to Nathula Pass. Win each climb with the science of friction.', play: 'Play', route: 'The road to Nathula', map: 'Map', test: 'Test it on the road', retry: 'Try a different setup', check: 'Check what you learnt', next: 'Next', replay: 'Replay stage', continue: 'Continue', paused: 'Paused', resume: 'Resume', grip: 'GRIP', sliding: 'SLIDING', stop: 'STOP: wait for the flagman', go: 'GO!' },
+  ne: { kicker: 'कक्षा ८ विज्ञान · घर्षण', lede: 'गान्तोकदेखि नाथुला पाससम्म गाडी चलाऊ। घर्षणको विज्ञानले हरेक उकालो जित।', play: 'खेल', route: 'नाथुलासम्मको बाटो', map: 'नक्सा', test: 'बाटोमा जाँच गर', retry: 'अर्को तयारी प्रयास गर', check: 'के सिक्यौ जाँच', next: 'अर्को', replay: 'फेरि खेल', continue: 'अगाडि बढ', paused: 'रोकिएको', resume: 'जारी राख', grip: 'पकड', sliding: 'चिप्लँदै', stop: 'रोक: झन्डावालालाई पर्ख', go: 'जाऊ!' },
+  hi: { kicker: 'कक्षा 8 विज्ञान · घर्षण', lede: 'गंगटोक से नाथुला दर्रे तक गाड़ी चलाओ। घर्षण के विज्ञान से हर चढ़ाई जीतो।', play: 'खेलें', route: 'नाथुला का रास्ता', map: 'नक्शा', test: 'सड़क पर परखें', retry: 'दूसरी तैयारी आज़माएँ', check: 'जो सीखा उसे जाँचें', next: 'आगे', replay: 'फिर से खेलें', continue: 'जारी रखें', paused: 'रुका हुआ', resume: 'फिर शुरू', grip: 'पकड़', sliding: 'फिसल रहा', stop: 'रुकें: झंडी वाले का इंतज़ार', go: 'चलो!' },
+};
