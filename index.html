@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <title>Nathula Hill Climb</title>
-  <link rel="stylesheet" href="./src/style.css" />
+  <link rel="stylesheet" href="./css/style.css" />
 </head>
 <body>
   <canvas id="gl"></canvas>
@@ -58,7 +58,7 @@
   <!-- Briefing + predict + garage -->
   <section class="screen" id="s-brief" hidden>
     <div class="card brief">
-      <img class="mascot" src="./src/img/mascot.webp" alt="" />
+      <img class="mascot" src="./assets/images/mascot.webp" alt="" />
       <div class="brief-body">
         <p class="kicker" id="brief-kicker"></p>
         <h2 id="brief-title"></h2>
@@ -187,7 +187,7 @@
 
   <section class="screen" id="s-result" hidden>
     <div class="card result">
-      <img class="mascot big" src="./src/img/mascot.webp" alt="" />
+      <img class="mascot big" src="./assets/images/mascot.webp" alt="" />
       <p class="kicker" id="rs-kicker"></p>
       <h2 id="rs-title"></h2>
       <div class="stars" id="rs-stars"></div>
@@ -212,12 +212,12 @@
 
   <div class="rotate-hint" id="rotate">Turn your phone sideways for the best view</div>
   <!-- three.js is bundled locally in lib/ so the game runs with no internet. -->
-  <script type="importmap">{ "imports": { "three": "./lib/three.module.js" } }</script>
+  <script type="importmap">{ "imports": { "three": "./js/vendor/three.module.js" } }</script>
   <script>
     // Browsers block 3D textures and JS modules on file:// pages, so explain how to start it.
     if (location.protocol === 'file:') document.getElementById('splash-t').innerHTML =
       'Open this game through a local server, not by double-clicking.<br>In this folder run: <b>python3 serve.py</b><br>then open <b>http://localhost:8000</b> (works offline).';
   </script>
-  <script type="module" src="./src/main.js"></script>
+  <script type="module" src="./js/main.js"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
-@font-face { font-family: 'Lilita One'; src: url('../public/fonts/LilitaOne.woff2') format('woff2'); font-display: swap; }
-@font-face { font-family: 'Nunito'; src: url('../public/fonts/Nunito-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
-@font-face { font-family: 'Nunito'; src: url('../public/fonts/Nunito-Black.woff2') format('woff2'); font-weight: 900; font-display: swap; }
+@font-face { font-family: 'Lilita One'; src: url('../assets/fonts/LilitaOne.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Nunito'; src: url('../assets/fonts/Nunito-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Nunito'; src: url('../assets/fonts/Nunito-Black.woff2') format('woff2'); font-weight: 900; font-display: swap; }
 
 :root {
   --paper: #f4eee3; --paper-2: #ebe3d4; --ink: #1e2a3a; --ink-2: #4b5666; --rule: #d6ccba;

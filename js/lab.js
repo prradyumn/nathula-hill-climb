@@ -5,25 +5,25 @@
 //  water – drop three shapes in water: fluid friction depends on shape (streamlining)
 // Everything is drawn on one 16:9 canvas in virtual units (1600 x 900) with painted props.
 import tween from './tween.js';
-const garageUrl = new URL('./img/lab/garage_bg.webp', import.meta.url).href;
-const crateUrl = new URL('./img/lab/crate.webp', import.meta.url).href;
-const balanceUrl = new URL('./img/lab/balance.webp', import.meta.url).href;
-const tarmacUrl = new URL('./img/lab/slab_tarmac.webp', import.meta.url).href;
-const gravelUrl = new URL('./img/lab/slab_gravel.webp', import.meta.url).href;
-const iceUrl = new URL('./img/lab/slab_ice.webp', import.meta.url).href;
-const wheelUrl = new URL('./img/lab/wheel.webp', import.meta.url).href;
-const oilcanUrl = new URL('./img/lab/oilcan.webp', import.meta.url).href;
-const boardUrl = new URL('./img/lab/board.webp', import.meta.url).href;
-const ballUrl = new URL('./img/lab/ball.webp', import.meta.url).href;
-const dropUrl = new URL('./img/lab/teardrop.webp', import.meta.url).href;
-const tankUrl = new URL('./img/lab/tank.webp', import.meta.url).href;
-const logUrl = new URL('./img/lab/log_end.webp', import.meta.url).href;
-const pProud = new URL('./img/lab/pema_proud.webp', import.meta.url).href;
-const pThink = new URL('./img/lab/pema_thinking.webp', import.meta.url).href;
-const pWorry = new URL('./img/lab/pema_worried.webp', import.meta.url).href;
-const fProud = new URL('./img/lab/face_proud.webp', import.meta.url).href;
-const fThink = new URL('./img/lab/face_thinking.webp', import.meta.url).href;
-const fWorry = new URL('./img/lab/face_worried.webp', import.meta.url).href;
+const garageUrl = new URL('../assets/images/garage/garage_bg.webp', import.meta.url).href;
+const crateUrl = new URL('../assets/images/garage/crate.webp', import.meta.url).href;
+const balanceUrl = new URL('../assets/images/garage/balance.webp', import.meta.url).href;
+const tarmacUrl = new URL('../assets/images/garage/slab_tarmac.webp', import.meta.url).href;
+const gravelUrl = new URL('../assets/images/garage/slab_gravel.webp', import.meta.url).href;
+const iceUrl = new URL('../assets/images/garage/slab_ice.webp', import.meta.url).href;
+const wheelUrl = new URL('../assets/images/garage/wheel.webp', import.meta.url).href;
+const oilcanUrl = new URL('../assets/images/garage/oilcan.webp', import.meta.url).href;
+const boardUrl = new URL('../assets/images/garage/board.webp', import.meta.url).href;
+const ballUrl = new URL('../assets/images/garage/ball.webp', import.meta.url).href;
+const dropUrl = new URL('../assets/images/garage/teardrop.webp', import.meta.url).href;
+const tankUrl = new URL('../assets/images/garage/tank.webp', import.meta.url).href;
+const logUrl = new URL('../assets/images/garage/log_end.webp', import.meta.url).href;
+const pProud = new URL('../assets/images/garage/pema_proud.webp', import.meta.url).href;
+const pThink = new URL('../assets/images/garage/pema_thinking.webp', import.meta.url).href;
+const pWorry = new URL('../assets/images/garage/pema_worried.webp', import.meta.url).href;
+const fProud = new URL('../assets/images/garage/face_proud.webp', import.meta.url).href;
+const fThink = new URL('../assets/images/garage/face_thinking.webp', import.meta.url).href;
+const fWorry = new URL('../assets/images/garage/face_worried.webp', import.meta.url).href;
 
 export const PEMA_FACE = { proud: fProud, thinking: fThink, worried: fWorry };
 const PEMA_BODY = { proud: pProud, thinking: pThink, worried: pWorry };

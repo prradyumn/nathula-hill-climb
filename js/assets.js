@@ -1,14 +1,14 @@
-const a0 = new URL('./img/gen/s1_far.webp', import.meta.url).href;
-const a1 = new URL('./img/gen/s1_mid.webp', import.meta.url).href;
-const a2 = new URL('./img/gen/s2_far.webp', import.meta.url).href;
-const a3 = new URL('./img/gen/s2_mid.webp', import.meta.url).href;
-const a4 = new URL('./img/gen/s3_far.webp', import.meta.url).href;
-const a5 = new URL('./img/gen/s3_mid.webp', import.meta.url).href;
-const a6 = new URL('./img/gen/s4_far.webp', import.meta.url).href;
-const a7 = new URL('./img/gen/s4_mid.webp', import.meta.url).href;
-const a8 = new URL('./img/gen/s5_far.webp', import.meta.url).href;
-const a9 = new URL('./img/gen/s5_mid.webp', import.meta.url).href;
-const a11 = new URL('./img/gen/props.webp', import.meta.url).href;
+const a0 = new URL('../assets/images/stages/s1_far.webp', import.meta.url).href;
+const a1 = new URL('../assets/images/stages/s1_mid.webp', import.meta.url).href;
+const a2 = new URL('../assets/images/stages/s2_far.webp', import.meta.url).href;
+const a3 = new URL('../assets/images/stages/s2_mid.webp', import.meta.url).href;
+const a4 = new URL('../assets/images/stages/s3_far.webp', import.meta.url).href;
+const a5 = new URL('../assets/images/stages/s3_mid.webp', import.meta.url).href;
+const a6 = new URL('../assets/images/stages/s4_far.webp', import.meta.url).href;
+const a7 = new URL('../assets/images/stages/s4_mid.webp', import.meta.url).href;
+const a8 = new URL('../assets/images/stages/s5_far.webp', import.meta.url).href;
+const a9 = new URL('../assets/images/stages/s5_mid.webp', import.meta.url).href;
+const a11 = new URL('../assets/images/stages/props.webp', import.meta.url).href;
 export const ASSETS = {
   bg: {1: {far: a0, mid: a1}, 2: {far: a2, mid: a3}, 3: {far: a4, mid: a5}, 4: {far: a6, mid: a7}, 5: {far: a8, mid: a9}},
   atlas: a11,

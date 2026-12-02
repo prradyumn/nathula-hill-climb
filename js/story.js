@@ -1,5 +1,5 @@
 // Three-slide story hook, built from Ludo sprites/spritesheets, the painted map and SVG.
-// No video: each slide is a few layered images animated with src/tween.js, so it costs almost nothing to load.
+// No video: each slide is a few layered images animated with js/tween.js, so it costs almost nothing to load.
 import tween from './tween.js';
 import { STORY } from './story-assets.js';
 import { simpleMapSvg, STOPS } from './simplemap.js';

@@ -270,12 +270,12 @@ function graph(g, tl, slip) {
   const dot = el('circle', { cx: slip ? px : ox, cy: slip ? py : oy, r: 10, fill: C.accent, stroke: C.ink, 'stroke-width': 3 }, g);
   if (!slip) {
     tl.to(up, { attr: { 'stroke-dashoffset': 0 }, duration: 1.8, ease: 'none' }, 0.3).to(dot, { attr: { cx: px, cy: py }, duration: 1.8, ease: 'none' }, 0.3);
-    show(tl, pill(g, 540, 120, 'Grip grows with your push', C.grip), 1.0);
+    show(tl, pill(g, 630, 120, 'Grip grows with your push', C.grip, 'end'), 1.0); // right-aligned so it stays inside the picture
     return;
   }
   const down = el('path', { d: `M${px} ${py} L${px + 14} ${sy} L${ox + W} ${sy}`, stroke: C.slide, 'stroke-width': 6, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', fill: 'none', pathLength: 100, 'stroke-dasharray': 100, 'stroke-dashoffset': 100 }, g);
   tl.to(down, { attr: { 'stroke-dashoffset': 0 }, duration: 1.2, ease: 'none' }, 0.4).to(dot, { attr: { cx: px + 14, cy: sy }, duration: 0.25 }, 0.4).to(dot, { attr: { cx: ox + W, cy: sy }, duration: 0.95, ease: 'none' }, 0.65);
-  show(tl, pill(g, 540, 120, 'Slipping: less friction', C.slide), 1.0);
+  show(tl, pill(g, 630, 120, 'Slipping: less friction', C.slide, 'end'), 1.0);
 }
 // Zoomed contact under light or heavy pressing.
 function pressPanel(g, tl, heavy) {
