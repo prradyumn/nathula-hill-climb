@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <title>Nathula Hill Climb</title>
   <link rel="stylesheet" href="./css/style.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M4 58 L22 22 L32 36 L42 10 L60 58Z' fill='%237d93b8'/%3E%3Cpath d='M42 10 L48 20 L42 18 L37 23Z' fill='%23fff'/%3E%3C/svg%3E" />
 </head>
 <body>
   <canvas id="gl"></canvas>
@@ -210,7 +211,14 @@
     </div>
   </section>
 
-  <div class="rotate-hint" id="rotate">Turn your phone sideways for the best view</div>
+  <!-- Phones held upright: the road, pedals and lessons need the width, so ask for landscape. -->
+  <div class="rotate" id="rotate" role="alert">
+    <div class="rotate-in">
+      <svg class="rotate-phone" viewBox="0 0 120 120" aria-hidden="true"><rect x="38" y="14" width="44" height="92" rx="9" fill="none" stroke="#fffdf8" stroke-width="6"/><circle cx="60" cy="94" r="4" fill="#fffdf8"/><path d="M92 30 a40 40 0 0 1 10 34" fill="none" stroke="#ffd27a" stroke-width="6" stroke-linecap="round"/><path d="M96 62 l7 9 l6 -11" fill="none" stroke="#ffd27a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <b>Turn your phone sideways</b>
+      <span>Nathula Hill Climb is played in landscape, so the road, pedals and lessons are big and clear.</span>
+    </div>
+  </div>
   <!-- three.js is bundled locally in lib/ so the game runs with no internet. -->
   <script type="importmap">{ "imports": { "three": "./js/vendor/three.module.js" } }</script>
   <script>

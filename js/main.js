@@ -66,6 +66,16 @@ catch (e) { fatal(); throw e; }
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fatal('The phone paused the 3D graphics. Tap Try again to restart the game. Your stars are saved.'); });
 const sound = new Sound();
 addEventListener('resize', () => world.resize());
+// Rotating a phone: some browsers report the new size a moment after the event.
+addEventListener('orientationchange', () => setTimeout(() => world.resize(), 250));
+// On phones and tablets, Play goes full screen (hides the browser bar: more room for the road)
+// and asks for landscape. Browsers that don't allow it (iPhone Safari) simply skip this.
+function phoneFullscreen() {
+  if (!matchMedia('(pointer: coarse)').matches || document.fullscreenElement) return;
+  const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!req) return;
+  try { Promise.resolve(req.call(el, { navigationUI: 'hide' })).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); } catch (e) {}
+}
 
 let G = null; // current run
 function newRun(stageId, setup, mode = 'drive') {
@@ -137,7 +147,7 @@ function foundAll() { const f = new Set(), t = {}; for (const [st, ids] of Objec
 function openNotebook() { const [f, t] = foundAll(); renderNotebook($('#nb-root'), f, t, allMoments()); show('s-notebook'); }
 $('#btn-notebook').addEventListener('click', () => { sound.tap(); openNotebook(); });
 $('#btn-nb-close').addEventListener('click', () => { sound.tap(); toMap(); });
-$('#btn-play').addEventListener('click', () => { sound.unlock(); sound.tap(); if (!started) { started = true; sendGameEvent('explorationActivityStarted', { category: CATEGORY, language: lang }); } openStory(); }); // Play always runs the story hands-free; it ends on the map, where the child picks a stage (Skip is always there)
+$('#btn-play').addEventListener('click', () => { phoneFullscreen(); sound.unlock(); sound.tap(); if (!started) { started = true; sendGameEvent('explorationActivityStarted', { category: CATEGORY, language: lang }); } openStory(); }); // Play always runs the story hands-free; it ends on the map, where the child picks a stage (Skip is always there)
 
 function toMap() {
   $('#hud').hidden = true; sound.stopLoops(); lab.stop();
@@ -485,7 +495,10 @@ function drawOverlay(dt) {
     if (e.dataset.t !== d.text) { e.dataset.t = d.text; e.lastChild.textContent = d.text; }
     e.firstChild.style.background = d.color; e.style.borderColor = d.color;
     const [x, y] = world.toScreen(d.x, d.y, 1.8);
-    e.style.left = x + 'px'; e.style.top = y + 'px'; e.dataset.side = d.side;
+    // Keep every label on screen: flip it to the other side of its arrow when there is no room.
+    let side = d.side; const w = e.offsetWidth;
+    if (side === 'r' && x + 8 + w > innerWidth - 6) side = 'l'; else if (side === 'l' && x - 8 - w < 6) side = 'r';
+    e.style.left = x + 'px'; e.style.top = y + 'px'; e.dataset.side = side;
   }
   const vig = $('#lens-vig');
   if (world.lens && world.spotPt) {

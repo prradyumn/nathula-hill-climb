@@ -208,8 +208,6 @@ h3 { font-size: clamp(17px, 2.2vw, 21px); line-height: 1.2; }
 .star-why .got svg { fill: var(--accent); }
 .summit { width: min(680px, 100%); }
 
-.rotate-hint { position: fixed; left: 50%; top: max(10px, env(safe-area-inset-top)); transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 9px 16px; border-radius: 999px; font-size: 14px; font-weight: 800; z-index: 30; display: none; pointer-events: none; animation: hintout .5s 7s forwards; }
-@keyframes hintout { to { opacity: 0; visibility: hidden; } }
 
 @media (max-width: 720px) {
   .pedal.gas { width: 92px; } .pedal.brake { width: 92px; }
@@ -219,7 +217,6 @@ h3 { font-size: clamp(17px, 2.2vw, 21px); line-height: 1.2; }
   .grip { width: 150px; } .sand { left: 116px; width: 74px; height: 74px; }
   .magnifier { transform: scale(.8); transform-origin: top left; }
 }
-@media (orientation: portrait) and (max-width: 720px) { .rotate-hint { display: block; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 /* Layering: spotlight dims the world, never the teaching layer. */
 .lens-vig { z-index: 2; } .tags { z-index: 3; } .mag-line { z-index: 4; } .magnifier { z-index: 5; } .lens { z-index: 6; } .callout { z-index: 7; }
@@ -537,3 +534,110 @@ body.lowfx .chip-stage, body.lowfx .fuel, body.lowfx .icon-btn { -webkit-backdro
 .ex-summary .row.end { margin-top: 16px; flex-wrap: wrap; }
 @media (max-height: 520px) { .lesson { margin-top: 4px; } .lesson #ex-svg { max-height: 46vh; } .ls-say { margin-top: 6px; font-size: 16px; min-height: 2.6em; } .ls-nav { margin-top: 4px; } .ls-nav .btn { min-height: 34px; padding: 4px 12px; } }
 .ls-nav .btn { min-height: 42px; padding: 8px 18px; font-size: 15px; }
+
+/* ================= Phones =================
+   The game is played in landscape. Phones held upright get a clear "turn sideways" screen;
+   in landscape everything respects the notch, and short screens (320-420 px tall once the
+   browser bar is counted) get a tighter layout so the road and the text both stay readable. */
+.rotate { display: none; position: fixed; inset: 0; z-index: 100; place-items: center; padding: 24px; text-align: center; color: #fffdf8; background: radial-gradient(120% 80% at 50% 30%, #2f4a6a, #16202d); }
+.rotate-in { display: grid; justify-items: center; gap: 12px; max-width: 300px; }
+.rotate-phone { width: 110px; height: 110px; animation: rot-phone 2.4s ease-in-out infinite; }
+.rotate b { font-family: 'Lilita One', Nunito, sans-serif; font-weight: 400; font-size: 28px; line-height: 1.1; }
+.rotate span { font-size: 16px; line-height: 1.4; color: #cfdcea; }
+@keyframes rot-phone { 0%, 20% { rotate: 0deg; } 55%, 85% { rotate: -90deg; } 100% { rotate: 0deg; } }
+@media (orientation: portrait) and (max-width: 600px) and (pointer: coarse) { .rotate { display: grid; } }
+@media (prefers-reduced-motion: reduce) { .rotate-phone { animation: none; rotate: -90deg; } }
+
+/* Notch and rounded corners (landscape iPhones): keep everything inside the safe area. */
+.screen:not(.story):not(.lab) { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+.hud-top { left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); }
+.pedals { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
+.magnifier { left: max(14px, env(safe-area-inset-left)); }
+.sand { left: calc(max(14px, env(safe-area-inset-left)) + 122px); }
+.st-cap { width: min(820px, calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right))); }
+
+/* Map header: wraps instead of running off narrow screens. */
+.bar { flex-wrap: wrap; row-gap: 6px; }
+@media (max-height: 520px) {
+  .bar { padding: 2px 4px 6px; gap: 8px; } .bar h2 { font-size: 19px; }
+  .bar .btn { min-height: 36px; padding: 6px 12px; font-size: 13.5px; } .stars-total { font-size: 13px; }
+  .lens, .lens.task { left: max(12px, env(safe-area-inset-left)); }
+  .sand { left: calc(max(14px, env(safe-area-inset-left)) + 92px); }
+}
+
+/* Very short landscape screens (iPhone SE / small Androids with the browser bar showing). */
+@media (max-height: 420px) {
+  /* Title */
+  .title-wrap { margin-bottom: 3vh; } .t-badge { width: 46px; } .t-kicker { margin: 2px 0 6px; padding: 4px 10px; font-size: 10.5px; }
+  .game-title { font-size: clamp(36px, 13vh, 50px); } .t-lede { margin: 6px 0 10px; font-size: 13px; max-width: 40ch; }
+  .btn-play { min-height: 46px; padding: 8px 28px 8px 22px; font-size: 22px; } .btn-play svg { width: 20px; height: 20px; }
+  .t-lang { bottom: 6px; } .t-lang button { padding: 5px 10px; font-size: 12px; }
+  /* Cards */
+  .screen:not(.story):not(.lab) { padding-top: 6px; padding-bottom: 6px; }
+  .card { padding: 10px 14px; border-radius: 14px; }
+  .card > .row.end, .card > .row.center, .card .row.end:last-child, .brief .row.end { bottom: -10px; padding: 8px 0 10px; margin-bottom: -10px; margin-top: 6px; }
+  h2 { font-size: 19px; } .kicker { font-size: 12px; margin-bottom: 2px; } .lede { font-size: 13px; }
+  .btn { min-height: 38px; padding: 7px 14px; font-size: 14px; }
+  .choice { min-height: 44px; font-size: 13px; } .choice .ico { width: 34px; height: 34px; }
+  .answer { min-height: 40px; padding: 7px 10px; font-size: 14px; } .why, #qz-why p { font-size: 13px; }
+  .answer-line { font-size: 14px; } .personal { font-size: 13px; }
+  .lesson #ex-svg { max-height: 40vh; } .ls-say { font-size: 15px; min-height: 2.5em; margin-top: 4px; }
+  .tr-chart { height: 50vh; }
+  /* Driving HUD: smaller controls, more road. */
+  .hud-top { top: max(6px, env(safe-area-inset-top)); }
+  .chip-stage { min-width: 128px; padding: 6px 10px 7px; border-radius: 12px; } .chip-stage span { font-size: 15px; } .chip-stage .disc { font-size: 11.5px; margin-top: 2px; } .prog { margin-top: 6px; height: 5px; }
+  .fuel, .icon-btn { width: 44px; height: 44px; } .fuel svg { width: 38px; height: 38px; } .icon-btn svg { width: 21px; height: 21px; } .hud-right { gap: 6px; }
+  .pedal.gas, .pedal.brake { width: 74px; } .pedal span { font-size: 13px; }
+  .grip { width: 116px; padding: 5px; border-radius: 12px; } .grip span { font-size: 11px; }
+  .sand { left: calc(max(14px, env(safe-area-inset-left)) + 82px); width: 58px; height: 58px; } .sand .sand-t { font-size: 11px; } .sand b { width: 22px; height: 22px; font-size: 11px; }
+  .tip { top: 58px; font-size: 14px; padding: 7px 13px; }
+  .callout { font-size: clamp(28px, 9vh, 40px); }
+  /* Discovery card */
+  .lens, .lens.task { top: 6px; padding: 8px 12px 10px; width: min(54vw, 440px); }
+  .lens h3 { font-size: 18px; } .lens p { font-size: 14px; line-height: 1.35; } .lens-chip { font-size: 12px; padding: 4px 9px; }
+  .lens-face { width: 38px; height: 38px; left: -18px; top: 4px; } .lens-top { padding-left: 18px; } .lens-k { font-size: 12px; } .lens-ncert { font-size: 10.5px; }
+  .lens-go { min-height: 34px; padding: 5px 11px; font-size: 13px; } .lens.step p, .lens.step .lens-chip { margin-right: 86px; }
+  .lens-task { font-size: 13.5px; padding: 6px 9px; } .lens-task .your { font-size: 11.5px; }
+  .ftag { font-size: 11.5px; padding: 3px 8px 3px 6px; }
+  .vision { font-size: 10.5px; max-width: 50vw; }
+  /* Story caption */
+  .st-cap { padding: 6px 10px; } .st-cap p { font-size: 14px; } .st-meta { font-size: 11px; gap: 6px; } .st-chip { min-height: 28px; padding: 3px 9px; font-size: 12px; }
+  /* Nudge bubble */
+  .nudge-say { font-size: 13px; padding: 6px 10px; max-width: min(260px, calc(100vw - 24px)); }
+}
+#s-map { padding-left: max(18px, env(safe-area-inset-left)); padding-right: max(18px, env(safe-area-inset-right)); }
+@media (max-height: 520px) { #s-map { padding: 6px max(12px, env(safe-area-inset-right)) 6px max(12px, env(safe-area-inset-left)); } }
+
+/* Short landscape phones, after a Playwright pass on iPhone SE / small Android:
+   map header on one row so the map gets the height, stage names big enough to read
+   (questions are on the briefing card), and no text under 11 px in the garage or title. */
+@media (max-height: 420px) {
+  .t-kicker { font-size: 11.5px; }
+  #s-map .bar h2 { display: none; }
+  #s-map .bar .stars-total { margin-left: 0; margin-right: auto; }
+  #map-svg .map-lab { font-size: 27px; transform: translateY(9px); }
+  #map-svg .map-sub { display: none; }
+}
+@container (max-height: 440px) {
+  .lab-title { font-size: 15px; } .lab-ncert { font-size: 11px; }
+  .lab-card b { font-size: 13.5px; } .lab-card small { font-size: 11px; } .lab-card em { font-size: 11.5px; }
+  .lab-say p { font-size: 12.5px; } .lab-say .dlg-name { font-size: 11.5px; }
+  .lab-panel table { font-size: 11.5px; } .lab-panel th { font-size: 11px; } .lab-fair { font-size: 11px; }
+}
+@media (max-height: 420px) {
+  .vision { font-size: 11.5px; } .vision small { font-size: 11.5px; }
+  /* Friction Vision's zoom window: smaller, so it never covers the jeep or the brake pedal. */
+  .magnifier:not(.big) { top: 58px; transform: scale(.56); transform-origin: top left; }
+}
+@media (max-height: 420px) {
+  .lens-ncert { font-size: 11.5px; }
+  .lens.done .lens-task { font-size: 14px; } .lens.done h3 { margin-top: 2px; }
+  .magnifier.big { top: 52px; }
+}
+@media (max-height: 420px) {
+  /* While a lesson step is on screen time is paused, so the pedals step aside to give the zoom window room;
+     they come straight back for "Your turn". */
+  .pedals { transition: opacity .3s ease; }
+  body.lens-step .pedals { opacity: 0; pointer-events: none; }
+  body.lens-step .pedals > * { pointer-events: none; }
+}
