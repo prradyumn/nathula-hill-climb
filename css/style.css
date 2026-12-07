@@ -759,3 +759,19 @@ body.lens-on .task-bar { visibility: hidden; }
   .brief-step .choice { min-height: 46px; font-size: 13.5px; padding: 6px 10px; }
   .brief-step .choice .ico { width: 36px; height: 36px; }
 }
+
+/* Simplified brief: fewer words, bigger type. */
+.brief { width: min(680px, 100%); }
+.brief-step { min-height: 190px; }
+.bq-aim { font-size: 20px; }
+.brief-step .fair-test div { grid-template-columns: 130px 1fr; }
+.brief-step .fair-test dd { font-size: 18px; }
+.brief-tip { margin: 14px 0 0; font-size: 15px; font-weight: 800; color: var(--ink-2); }
+.rs-outcome { justify-content: center; text-align: left; margin: 6px auto 4px; max-width: 520px; }
+@media (max-height: 520px) {
+  .brief-step { min-height: 0; } .bq-aim { font-size: 16px; }
+  .brief-step .fair-test dd { font-size: 15px; } .brief-step .fair-test div { grid-template-columns: 100px 1fr; }
+  .brief-tip { margin-top: 8px; font-size: 13px; }
+  .rs-outcome { font-size: 13px; margin: 2px auto; }
+}
+.brief-step { min-height: 0; } .brief-step[data-step="1"] { padding: 22px 0 10px; }

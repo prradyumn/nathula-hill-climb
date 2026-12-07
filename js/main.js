@@ -183,9 +183,8 @@ function iconStyle(name) {
 function openBrief(id) {
   const T = STAGE_TEXT[id]; brief = id; choice = T.predict.multi ? [] : null; reason = null; briefStep = 1;
   $('#brief-kicker').textContent = `${T.km} of 5 · ${T.place}`;
-  $('#brief-title').textContent = BIG_Q[id].q; $('#brief-outcome').textContent = T.outcome; $('#brief-text').textContent = T.brief;
+  $('#brief-title').textContent = BIG_Q[id].q; $('#brief-text').textContent = T.brief;
   $('#brief-var').textContent = T.variable; $('#brief-measure').textContent = T.measure; $('#brief-same').textContent = T.same; $('#predict-q').textContent = T.predict.q;
-  const ol = $('#brief-steps'); ol.innerHTML = ''; T.steps.forEach(t => { const li = document.createElement('li'); li.textContent = t; ol.appendChild(li); });
   const box = $('#predict-choices'); box.innerHTML = '';
   T.predict.options.forEach(o => {
     const b = document.createElement('button'); b.className = 'choice'; b.type = 'button';
@@ -211,7 +210,7 @@ function openBrief(id) {
   function goState() {
     const picked = T.predict.multi || choice !== null;
     $('#btn-go').disabled = !(picked && reason !== null);
-    $('#go-hint').textContent = !picked ? 'Pick a prediction to start' : 'Pick a reason to start'; $('#go-hint').hidden = briefStep !== 3 || !$('#btn-go').disabled;
+    $('#go-hint').textContent = !picked ? 'Pick an answer' : 'Pick a reason'; $('#go-hint').hidden = briefStep !== 3 || !$('#btn-go').disabled;
   }
   goState();
   show('s-brief'); setBriefStep(1, true);
@@ -224,11 +223,11 @@ function setBriefStep(n, first) {
   document.querySelectorAll('#brief-stepper li').forEach(li => { const k = +li.dataset.step; li.className = k < n ? 'done' : k === n ? 'on' : ''; li.toggleAttribute('aria-current', k === n); });
   $('#btn-brief-back').textContent = n === 1 ? 'Experiments' : '‹ Back';
   $('#btn-brief-next').hidden = n === 3; $('#btn-go').hidden = n !== 3; $('#go-hint').hidden = n !== 3 || !$('#btn-go').disabled;
-  $('#btn-brief-next').textContent = n === 1 ? 'Next: plan the test ›' : 'Next: predict ›';
+  $('#btn-brief-next').textContent = 'Next ›';
   $('#s-brief .card').scrollTop = 0;
   const step = `#s-brief .brief-step[data-step="${n}"]`;
   if (!first) tween.fromTo(step, { x: 18, opacity: 0 }, { x: 0, opacity: 1, duration: 0.3, ease: 'power2.out' });
-  if (n === 2) tween.from('#s-brief .fair-test > div, #brief-steps li', { y: 8, opacity: 0, stagger: 0.06, duration: 0.25 });
+  if (n === 2) tween.from('#s-brief .fair-test > div', { y: 8, opacity: 0, stagger: 0.06, duration: 0.25 });
   if (n === 3) tween.from('#predict-choices .choice', { y: 10, opacity: 0, stagger: 0.07, duration: 0.3, delay: 0.1 });
   $('#btn-brief-next').focus({ preventScroll: true });
 }
@@ -829,6 +828,7 @@ $('#btn-qz-next').addEventListener('click', () => {
 function openResult() {
   const id = G.st.id, cerOk = cer && cer.claim === 0 && cer.reason === 0, got = [true, cerOk, qRight === 2], n = got.filter(Boolean).length;
   progress.stars[id] = Math.max(progress.stars[id] || 0, n); progress.unlocked = Math.max(progress.unlocked, Math.min(5, id + 1)); save();
+  $('#rs-outcome').textContent = STAGE_TEXT[id].outcome.replace(/^Explain /, '').replace(/^./, c => c.toUpperCase());
   $('#rs-kicker').textContent = `${STAGE_TEXT[id].km} · ${STAGE_TEXT[id].place}`;
   $('#rs-title').textContent = n === 3 ? 'Experiment complete: all 3 stars' : n === 2 ? 'Experiment complete: 2 stars' : 'Experiment complete';
   const st = $('#rs-stars'); st.innerHTML = '';

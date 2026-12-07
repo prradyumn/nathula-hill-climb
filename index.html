@@ -64,18 +64,17 @@
       <div class="brief-step" data-step="1">
         <h2 class="bq" id="brief-title"></h2>
         <p class="lede bq-aim" id="brief-text"></p>
-        <p class="outcome"><b>By the end, you can</b><span id="brief-outcome"></span></p>
       </div>
 
       <!-- Step 2: the fair test and what to do on the road -->
       <div class="brief-step" data-step="2" hidden>
-        <h2>Plan a fair test</h2>
+        <h2>Fair test</h2>
         <dl class="fair-test">
-          <div><dt>You change</dt><dd id="brief-var"></dd></div>
-          <div><dt>You measure</dt><dd id="brief-measure"></dd></div>
-          <div><dt>Keep the same</dt><dd id="brief-same"></dd></div>
+          <div><dt>Change</dt><dd id="brief-var"></dd></div>
+          <div><dt>Measure</dt><dd id="brief-measure"></dd></div>
+          <div><dt>Keep same</dt><dd id="brief-same"></dd></div>
         </dl>
-        <h3 class="sec">On the road</h3><ol class="steps" id="brief-steps"></ol>
+        <p class="brief-tip">Hold GAS to drive. Follow the instructions on screen.</p>
       </div>
 
       <!-- Step 3: predict, and say why -->
@@ -83,7 +82,7 @@
         <h2 class="predict-q" id="predict-q"></h2>
         <div class="choices" id="predict-choices"></div>
         <div class="reason-wrap" id="reason-wrap" hidden>
-          <h3 class="sec">Why do you think so?</h3>
+          <h3 class="sec">Why?</h3>
           <div class="reasons" id="predict-reasons"></div>
         </div>
       </div>
@@ -214,6 +213,7 @@
     <div class="card result">
       <p class="kicker" id="rs-kicker"></p>
       <h2 id="rs-title"></h2>
+      <p class="outcome rs-outcome"><b>Now you can explain</b><span id="rs-outcome"></span></p>
       <div class="stars" id="rs-stars"></div>
       <ul class="star-why" id="rs-why"></ul>
       <div class="row center"><button class="btn ghost" id="btn-rs-retry" data-i18n="replay">Repeat experiment</button><button class="btn ghost" id="btn-rs-lab" hidden>New in the lab ›</button><button class="btn primary" id="btn-rs-next" data-i18n="continue">Continue</button></div>

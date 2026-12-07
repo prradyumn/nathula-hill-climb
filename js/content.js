@@ -7,10 +7,11 @@ export const GAME = {
 };
 
 // Each experiment is a fair test:
-//   outcome  what the child can explain by the end (learning outcome, shown on the brief)
+//   outcome  what the child can explain by the end (learning outcome, shown on the result screen)
 //   variable what the child changes (change = short form for the experiment list)
 //   measure  what the child measures; same = what is kept the same
-//   brief    the aim; steps = what to do, in order; goal = the HUD goal line; tip = the first instruction on the road
+//   brief    the aim (one short line); goal = the HUD goal line; tip = the first instruction on the road
+//   (what to do on the road is given by the instruction bar at the moment it is needed)
 //   predict  prediction + reasons ("Why do you think so?"); check(G) compares the prediction with the result
 //   col/val  the column name and value for the results table (one row per drive)
 //   cer      "Explain your result": claim + evidence (from the child's own table) + reasoning
@@ -20,24 +21,19 @@ export const STAGE_TEXT = {
     place: 'Dry road', road: 'Dry tarmac with an oil patch', km: 'Experiment 1',
     idea: 'Friction makes driving possible',
     outcome: 'Explain which force pushes a jeep forward, and why it hardly moves on oil.',
-    variable: 'The road surface: dry tarmac, then an oil patch.', change: 'the road surface (dry or oily)',
-    measure: 'The grip limit on each surface, and how long the wheels slide.',
-    same: 'The jeep, the tyres and the load.',
-    brief: 'Compare a dry road with an oily one to find out which force really pushes a jeep forward.',
-    steps: [
-      'Hold GAS to drive. Press low for gentle power, high for full power.',
-      'When a card appears, read it, tap Next, then do what it says.',
-      'Drive over the oil patch, then on to the finish flag.',
-    ],
+    variable: 'Road: dry, then oil', change: 'the road surface (dry or oily)',
+    measure: 'Grip and sliding time',
+    same: 'Jeep, tyres, load',
+    brief: 'Drive on a dry road, then on oil. Compare the grip.',
     predict: {
-      q: 'Oil leaves almost no friction. What will happen on the oil patch?',
+      q: 'What will happen on the oil?',
       options: [
-        { id: 'faster', text: 'The jeep will go faster' },
-        { id: 'spin', text: 'The wheels will spin and the jeep will hardly move' },
-        { id: 'same', text: 'Nothing will change' },
+        { id: 'faster', text: 'Jeep goes faster' },
+        { id: 'spin', text: 'Wheels spin, jeep hardly moves' },
+        { id: 'same', text: 'No change' },
       ],
       answer: 'spin',
-      reasons: ['Friction from the road is what pushes the tyres forward', 'Friction only ever slows things down', 'I am not sure yet. I will find out.'],
+      reasons: ['Friction pushes the tyres', 'Friction only slows things', 'Not sure yet'],
     },
     check: (G, p) => !G.found.has('oil') ? { result: 'You did not reach the oil patch, so this is not tested yet.', verdict: 'open', note: 'Drive over the oil patch.' }
       : { result: `On the oil patch the grip limit fell to ${p.oilPct}% of the dry road. The wheels spun and the jeep hardly moved.`, verdict: G.choice === 'spin' ? 'yes' : 'no' },
@@ -72,24 +68,18 @@ export const STAGE_TEXT = {
     place: 'Wet road', road: 'Wet tarmac and mud', km: 'Experiment 2',
     idea: 'Friction depends on the surfaces',
     outcome: 'Explain why treaded tyres grip a wet road better than smooth tyres.',
-    variable: 'The tyres: smooth or treaded.', change: 'the tyres',
-    measure: 'How long the tyres slide, and how far up the road the jeep gets.',
-    same: 'The road, the jeep, the load and how you drive.',
-    brief: 'Find out how the road surface and the tyre surface change friction. The road is wet and muddy, with two steep climbs.',
-    steps: [
-      'Pick the tyres you think will grip better.',
-      'Drive through the mud and up both steep wet climbs.',
-      'Watch the grip meter. Red means the tyre is sliding.',
-      'Then drive again with the other tyres. The results table compares your drives.',
-    ],
+    variable: 'Tyres: smooth or treaded', change: 'the tyres',
+    measure: 'Sliding time, how far you get',
+    same: 'Road, jeep, load',
+    brief: 'Try smooth and treaded tyres on a wet road.',
     predict: {
-      q: 'Which tyres will grip the wet climbs better?',
+      q: 'Which tyres will grip better?',
       options: [
-        { id: 'smooth', text: 'Smooth, worn tyres', icon: 'tyre_smooth' },
-        { id: 'tread', text: 'Tyres with deep treads', icon: 'tyre_tread' },
+        { id: 'smooth', text: 'Smooth tyres', icon: 'tyre_smooth' },
+        { id: 'tread', text: 'Treaded tyres', icon: 'tyre_tread' },
       ],
       answer: 'tread', setup: 'tyre',
-      reasons: ['Treads have grooves and edges that grip the road', 'Smooth tyres touch more of the road, so they grip more', 'I am not sure yet. I will find out.'],
+      reasons: ['Treads grip the road', 'Smooth tyres touch more road', 'Not sure yet'],
     },
     check: (G, p) => setupCheck(G, `With ${G.setup.tyre === 'tread' ? 'treaded' : 'smooth'} tyres`, 'Drive again with the other tyres and compare.'),
     col: 'Tyres', val: s => s.tyre === 'tread' ? 'Treaded' : 'Smooth',
@@ -123,24 +113,18 @@ export const STAGE_TEXT = {
     place: 'Loose gravel', road: 'Loose gravel on steep climbs', km: 'Experiment 3',
     idea: 'Static friction is stronger than sliding friction',
     outcome: 'Explain why a gripping tyre pushes harder than a spinning one.',
-    variable: 'How hard you press GAS when you start.', change: 'how hard you press GAS',
-    measure: 'How long the rear wheel spins, and how far up the road the jeep gets.',
-    same: 'The road, the tyres, the jeep and the load.',
-    brief: 'Compare static friction (the tyre grips) with sliding friction (the tyre spins). You must stop and restart on two steep gravel climbs.',
-    steps: [
-      'Stop at each red STOP sign and wait until it turns to GO.',
-      'Pull away up the gravel. Try gentle gas, and try full gas.',
-      'Watch the rear wheel: does it grip, or does it spin?',
-      'Then drive again pressing GAS the other way, and compare your results.',
-    ],
+    variable: 'How hard you press GAS', change: 'how hard you press GAS',
+    measure: 'Wheelspin time, how far you get',
+    same: 'Road, tyres, jeep',
+    brief: 'Start on steep gravel. Try gentle gas, then full gas.',
     predict: {
-      q: 'Starting from a stop on steep gravel, how should you press the gas?',
+      q: 'How should you press GAS on steep gravel?',
       options: [
-        { id: 'full', text: 'Full power, as hard as I can' },
-        { id: 'gentle', text: 'Gently, so the tyres don’t spin' },
+        { id: 'full', text: 'Full power' },
+        { id: 'gentle', text: 'Gently' },
       ],
       answer: 'gentle', setup: 'throttle',
-      reasons: ['More gas always means more push', 'A spinning tyre slides, and sliding friction is smaller', 'I am not sure yet. I will find out.'],
+      reasons: ['More gas, more push', 'Spinning tyres slide', 'Not sure yet'],
     },
     check: (G, p) => {
       const res = `You pressed GAS ${p.gas}. The rear wheel spun for ${Math.round(G.report.slipTime)} s and you ${G.win ? 'reached the finish' : `got stuck at ${G.report.pct}% of the road`}.`;
@@ -179,24 +163,18 @@ export const STAGE_TEXT = {
     place: 'Packed snow', road: 'Packed snow on steep climbs', km: 'Experiment 4',
     idea: 'Pressing harder gives more friction',
     outcome: 'Explain how pressing two surfaces together harder changes friction.',
-    variable: 'The load: with or without sandbags.', change: 'the load (sandbags)',
-    measure: 'How long the rear tyres slide, and how far up the road the jeep gets.',
-    same: 'The snowy road, the tyres, the jeep and how you drive.',
-    brief: 'Find out how the force pressing two surfaces together changes friction. The rear wheels drive this jeep, and the snow is slippery.',
-    steps: [
-      'Choose: load sandbags over the rear wheels, or not.',
-      'Stop at the STOP sign, then pull away gently on the snow.',
-      'Watch the blue arrows. They show how hard each tyre is pressed down.',
-      'Then drive again with the other load, and compare your results.',
-    ],
+    variable: 'Load: sandbags or none', change: 'the load (sandbags)',
+    measure: 'Sliding time, how far you get',
+    same: 'Road, tyres, jeep',
+    brief: 'Climb snow with and without sandbags.',
     predict: {
-      q: 'Will loading sandbags over the rear (driving) wheels help you climb?',
+      q: 'Will sandbags help you climb?',
       options: [
-        { id: 0, text: 'No sandbags, a lighter jeep is better', icon: 'empty' },
-        { id: 500, text: 'Load 10 sandbags over the rear wheels', icon: 'sandbag' },
+        { id: 0, text: 'No, lighter is better', icon: 'empty' },
+        { id: 500, text: 'Yes, add sandbags', icon: 'sandbag' },
       ],
       answer: 500, setup: 'load',
-      reasons: ['Pressing the tyres down harder gives more friction', 'A lighter jeep is easier to push uphill', 'I am not sure yet. I will find out.'],
+      reasons: ['Pressed harder, grips more', 'Lighter is easier to push', 'Not sure yet'],
     },
     check: (G, p) => setupCheck(G, G.setup.load ? 'With sandbags' : 'Without sandbags', 'Drive again with the other load and compare.'),
     col: 'Load', val: s => s.load ? '500 kg sandbags' : 'No sandbags',
@@ -230,25 +208,19 @@ export const STAGE_TEXT = {
     place: 'Snow and ice', road: 'Steep snow with icy patches', km: 'Experiment 5',
     idea: 'Friction is a necessary evil',
     outcome: 'Explain why friction is a necessary evil: where we increase it and where we reduce it.',
-    variable: 'Snow chains and greased wheel bearings.', change: 'snow chains and grease',
-    measure: 'Fuel left at the end, how hot the bearings get, and how long the tyres slide.',
-    same: 'The road, the load and the sand you are given.',
-    brief: 'Find out when friction helps and when it wastes energy. The road has icy patches and steep snow, and the wheel bearings are dry.',
-    steps: [
-      'Choose what to fit: snow chains, grease for the bearings, both or neither. For a fair test, change only one of them between drives.',
-      'Watch the bearing temperature in the zoom window.',
-      'On ice, tap SAND to make the road rougher.',
-      'Reach the finish flag before the fuel runs out.',
-    ],
+    variable: 'Chains, grease', change: 'snow chains and grease',
+    measure: 'Fuel left, sliding time',
+    same: 'Road, load, sand',
+    brief: 'Choose chains and grease. Watch grip and fuel.',
     predict: {
-      q: 'Set up the jeep for the pass. Which do you need?',
+      q: 'What will you fit?',
       multi: true,
       options: [
-        { id: 'chain', text: 'Fit snow chains on the tyres', icon: 'tyre_chain' },
-        { id: 'grease', text: 'Grease the dry wheel bearings', icon: 'grease' },
+        { id: 'chain', text: 'Snow chains', icon: 'tyre_chain' },
+        { id: 'grease', text: 'Grease the bearings', icon: 'grease' },
       ],
       answer: ['chain', 'grease'], setup: 'multi',
-      reasons: ['Chains add grip on snow, and grease cuts friction that wastes fuel', 'Both chains and grease add grip', 'I am not sure yet. I will find out.'],
+      reasons: ['Chains grip, grease saves fuel', 'Both add grip', 'Not sure yet'],
     },
     check: (G, p) => setupCheck(G, `With ${G.setup.tyre === 'chain' ? 'chains' : 'no chains'} and ${G.setup.greased ? 'greased' : 'dry'} bearings`, 'Change one thing (chains or grease) and drive again to compare.', ` You finished with ${Math.round(G.report.fuel)}% fuel.`),
     col: 'Chains · Bearings', val: s => `${s.tyre === 'chain' ? 'Chains' : 'No chains'} · ${s.greased ? 'greased' : 'dry'}`,
