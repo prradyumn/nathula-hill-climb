@@ -1,7 +1,7 @@
-// Dawa's garage lab: four short NCERT experiments, done with your own hands, between climbs.
+// Hands-on lab: four short NCERT bench experiments, done with your own hands, between road experiments.
 //  pull  – spring balance on three floors: starting pull (static) vs keeping it sliding (sliding), surfaces matter
 //  roll  – drag the crate vs roll it on logs: rolling friction is much smaller
-//  oil   – spin the prayer wheel dry, then oiled: lubricants cut friction (same push every time = fair test)
+//  oil   – spin the wheel dry, then oiled: lubricants cut friction (same push every time = fair test)
 //  water – drop three shapes in water: fluid friction depends on shape (streamlining)
 // Everything is drawn on one 16:9 canvas in virtual units (1600 x 900) with painted props.
 import tween from './tween.js';
@@ -18,23 +18,14 @@ const ballUrl = new URL('../assets/images/garage/ball.webp', import.meta.url).hr
 const dropUrl = new URL('../assets/images/garage/teardrop.webp', import.meta.url).href;
 const tankUrl = new URL('../assets/images/garage/tank.webp', import.meta.url).href;
 const logUrl = new URL('../assets/images/garage/log_end.webp', import.meta.url).href;
-const pProud = new URL('../assets/images/garage/pema_proud.webp', import.meta.url).href;
-const pThink = new URL('../assets/images/garage/pema_thinking.webp', import.meta.url).href;
-const pWorry = new URL('../assets/images/garage/pema_worried.webp', import.meta.url).href;
-const fProud = new URL('../assets/images/garage/face_proud.webp', import.meta.url).href;
-const fThink = new URL('../assets/images/garage/face_thinking.webp', import.meta.url).href;
-const fWorry = new URL('../assets/images/garage/face_worried.webp', import.meta.url).href;
-
-export const PEMA_FACE = { proud: fProud, thinking: fThink, worried: fWorry };
-const PEMA_BODY = { proud: pProud, thinking: pThink, worried: pWorry };
 
 export const LABS = [
   { id: 'pull', after: 1, title: 'The pull test', ncert: 'Static and sliding friction', prop: balanceUrl,
     done: 'Starting the crate took more pull than keeping it sliding, on every floor. Ice needed the least.' },
   { id: 'roll', after: 2, title: 'Drag or roll?', ncert: 'Rolling friction', prop: logUrl,
     done: 'On log rollers the crate needed only a few newtons. Rolling friction is far smaller than sliding friction.' },
-  { id: 'oil', after: 3, title: 'The squeaky prayer wheel', ncert: 'Lubricants', prop: wheelUrl,
-    done: 'With the same push, the oiled prayer wheel spun several times longer than the dry one.' },
+  { id: 'oil', after: 3, title: 'Oil the squeaky wheel', ncert: 'Lubricants', prop: wheelUrl,
+    done: 'With the same push, the oiled wheel spun several times longer than the dry one.' },
   { id: 'water', after: 4, title: 'Race through water', ncert: 'Fluid friction', prop: dropUrl,
     done: 'The pointed, streamlined shape slipped through the water fastest. The flat board was slowest.' },
 ];
@@ -51,21 +42,21 @@ const KF = 0.42; // newtons per px of spring stretch (50 N full scale at ~120 px
 let OFF = null; const off = (w, h) => { if (!OFF) OFF = document.createElement('canvas'); if (OFF.width !== w || OFF.height !== h) { OFF.width = w; OFF.height = h; } return OFF; };
 function img(url) { return new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = url; }); }
 
-export function createLab({ root, sound, reduceMotion, dawaFace, onDone, onExit }) {
+export function createLab({ root, sound, reduceMotion, onDone, onExit }) {
   root.innerHTML = `
     <div class="lab-wrap"><div class="lab-stage">
       <canvas class="lab-cv"></canvas>
       <div class="lab-top"><button class="st-chip lab-back">‹ Back</button><div class="lab-head"><b class="lab-title"></b><span class="lab-ncert"></span></div></div>
       <div class="lab-panel" hidden></div>
       <div class="lab-hub" hidden></div>
-      <div class="lab-say" hidden><img class="dlg-face" alt=""><div class="dlg-body"><b class="dlg-name"></b><p></p></div></div>
+      <div class="lab-say" hidden><b class="dlg-name"></b><p></p></div>
       <div class="lab-ctrl"></div>
     </div></div>`;
   const $ = s => root.querySelector(s);
   const stage = $('.lab-stage'), cv = $('.lab-cv'), panel = $('.lab-panel'), hub = $('.lab-hub'), sayBox = $('.lab-say'), ctrlBox = $('.lab-ctrl');
   let ctx, W = 0, H = 0, S = 1, dpr = 1, raf = 0, last = 0, X = null; // X = running experiment
   const I = {}; let ready = null;
-  const load = () => ready || (ready = Promise.all(Object.entries({ crate: crateUrl, balance: balanceUrl, tarmac: tarmacUrl, gravel: gravelUrl, ice: iceUrl, wheel: wheelUrl, oilcan: oilcanUrl, board: boardUrl, ball: ballUrl, drop: dropUrl, tank: tankUrl, log: logUrl, proud: pProud, thinking: pThink, worried: pWorry }).map(async ([k, u]) => { I[k] = await img(u); })));
+  const load = () => ready || (ready = Promise.all(Object.entries({ crate: crateUrl, balance: balanceUrl, tarmac: tarmacUrl, gravel: gravelUrl, ice: iceUrl, wheel: wheelUrl, oilcan: oilcanUrl, board: boardUrl, ball: ballUrl, drop: dropUrl, tank: tankUrl, log: logUrl }).map(async ([k, u]) => { I[k] = await img(u); })));
 
   stage.style.background = `#6d5c4b url(${garageUrl}) center / cover no-repeat`;
   function size() { const r = stage.getBoundingClientRect(); dpr = Math.min(1.5, devicePixelRatio || 1); W = r.width; H = r.height; S = W / VW; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx = cv.getContext('2d'); ctx.setTransform(dpr * S, 0, 0, dpr * S, 0, 0); }
@@ -73,23 +64,19 @@ export function createLab({ root, sound, reduceMotion, dawaFace, onDone, onExit 
   const F = (w, n) => `${w} ${Math.max(n, 11.5 / S).toFixed(1)}px Nunito, sans-serif`; // canvas text never smaller than ~11.5 css px
   const toV = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / S, y: (e.clientY - r.top) / S }; };
 
-  // ---------- dialogue + controls ----------
-  function say(who, text, mood = 'thinking') {
-    sayBox.hidden = false; sayBox.dataset.who = who;
-    sayBox.querySelector('img').src = who === 'dawa' ? dawaFace : PEMA_FACE[mood];
-    sayBox.querySelector('.dlg-name').textContent = who === 'dawa' ? 'Uncle Dawa' : 'Pema';
+  // ---------- instruction panel + controls ----------
+  // kind: 'do' (what to do next), 'result' (what just happened), 'idea' (the science behind it).
+  const SAY = { do: 'What to do', result: 'Result', idea: 'The science' };
+  function say(kind, text) {
+    sayBox.hidden = false; sayBox.dataset.kind = kind;
+    sayBox.querySelector('.dlg-name').textContent = SAY[kind];
     sayBox.querySelector('p').textContent = text;
-    if (who === 'pema') pema(mood);
     tween.fromTo(sayBox, { y: 10, opacity: 0 }, { y: 0, opacity: 1, duration: reduceMotion ? 0 : 0.3, ease: 'power2.out' });
   }
   function ctrl(list) {
     ctrlBox.innerHTML = '';
     for (const b of list) { const el = document.createElement('button'); el.className = 'btn ' + (b.cls || 'primary'); el.textContent = b.text; if (b.on) el.setAttribute('aria-pressed', 'true'); el.disabled = !!b.disabled; el.addEventListener('click', () => { sound.tap(); b.fn(); }); ctrlBox.appendChild(el); }
   }
-  // Pema stands at the right edge and reacts.
-  const P = { mood: 'thinking', y: 0, s: 1, show: false };
-  function pema(mood) { P.mood = mood; P.show = true; if (!reduceMotion) tween.fromTo(P, { y: 18, s: 0.97 }, { y: 0, s: 1, duration: 0.45, ease: 'back.out(3)' }); }
-  function drawPema() { if (!P.show) return; const im = I[P.mood]; if (!im) return; const h = 390, w = h * im.width / im.height; ctx.drawImage(im, 1505 - w / 2 - (w * (P.s - 1)) / 2, 870 - h * P.s + P.y, w * P.s, h * P.s); }
 
   // ---------- shared drawing ----------
   const shadow = (cx, cy, rx, ry, a = 0.28) => { const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, rx); g.addColorStop(0, `rgba(20,16,12,${a})`); g.addColorStop(1, 'rgba(20,16,12,0)'); ctx.save(); ctx.translate(cx, cy); ctx.scale(1, ry / rx); ctx.translate(-cx, -cy); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, rx, 0, 7); ctx.fill(); ctx.restore(); };
@@ -150,7 +137,7 @@ export function createLab({ root, sound, reduceMotion, dawaFace, onDone, onExit 
       if (R.floor === 'rollers' && I.log) for (const l of R.logs) { ctx.save(); ctx.translate(l.x + 29, cb + 29); ctx.rotate(l.a); ctx.drawImage(I.log, -30, -30, 60, 60); ctx.restore(); }
       shadow(R.cx + R.cw / 2, cb + 4, R.cw * 0.6, 14, 0.35);
       if (I.crate) ctx.drawImage(I.crate, R.cx, cb - R.ch, R.cw, R.ch);
-      // String from the crate to the hook, the hook rod pulled out of the balance, then the balance in Pema's hand.
+      // String from the crate to the hook, the hook rod pulled out of the balance, then the balance itself.
       const sy = cb - 70, bx = R.hx - balW, hookX = R.cx + R.cw + gap0;
       ctx.strokeStyle = '#d9c9a3'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(R.cx + R.cw - 6, sy); ctx.lineTo(hookX, sy); ctx.stroke();
       const rg = ctx.createLinearGradient(0, sy - 5, 0, sy + 5); rg.addColorStop(0, '#f3dc8a'); rg.addColorStop(0.5, '#b8902f'); rg.addColorStop(1, '#6d5418');
@@ -184,40 +171,40 @@ export function createLab({ root, sound, reduceMotion, dawaFace, onDone, onExit 
     const rig = crateRig(order, (fl, peak, kin, trace) => {
       res[fl] = [peak, kin]; render(trace); sound.right();
       const n = Object.keys(res).length;
-      if (n === 1) say('pema', `To start it I needed ${peak} N. To keep it sliding, only about ${kin} N!`, 'thinking');
-      else if (fl === 'ice') say('pema', `Ice! Only ${peak} N to start it. Smooth surfaces hardly hold on.`, 'worried');
-      else say('pema', `${FLOORS[fl].name}: ${peak} N to start, ${kin} N to keep sliding. Starting is always harder.`, 'thinking');
-      if (n === 3) setTimeout(() => { say('dawa', 'Starting needs a bigger pull than sliding: static friction is bigger than sliding friction. And rough floors grip more than smooth ones.'); ctrl([{ text: 'Add to my notebook ✓', fn: () => finish('pull') }]); }, 2600);
+      if (n === 1) say('result', `To start the crate: ${peak} N. To keep it sliding: only about ${kin} N. Now pick another floor.`);
+      else if (fl === 'ice') say('result', `Ice: only ${peak} N to start it. Smooth surfaces hardly hold on.`);
+      else say('result', `${FLOORS[fl].name}: ${peak} N to start, ${kin} N to keep it sliding. Starting is always harder.`);
+      if (n === 3) setTimeout(() => { say('idea', 'Starting needs a bigger pull than sliding: static friction is bigger than sliding friction. Rough floors grip more than smooth ones.'); ctrl([{ text: 'Save result ✓', fn: () => finish('pull') }]); }, 2600);
       else chooser();
     });
     const render = trace => { table(['Floor', 'To start it', 'To keep it sliding'], order.map(k => ({ on: rig.floor === k, cells: [FLOORS[k].name, res[k] ? `<b>${res[k][0]} N</b>` : '–', res[k] ? `${res[k][1]} N` : '–'] })), 'Fair test: same crate, same balance. Only the floor changes.'); graph(trace); };
     const chooser = () => ctrl(order.map(k => ({ text: (res[k] ? '✓ ' : '') + FLOORS[k].name, cls: rig.floor === k ? 'primary' : 'ghost', on: rig.floor === k, fn: () => { rig.set(k); render(); chooser(); } })));
     X = rig; render(); chooser();
-    say('dawa', 'Hook my spring balance to the crate and pull slowly. Watch the reading just before it moves, and while it slides.');
+    say('do', 'Drag the hook slowly to the right. Read the spring balance just before the crate moves, and while it slides. Then test the other floors.');
   }
   // ---------- 2. rollers ----------
   function runRoll() {
     const res = {}; const order = ['tarmac', 'rollers'];
     const rig = crateRig(order, (fl, peak, kin, trace) => {
       res[fl] = [peak, kin]; render(trace); sound.right();
-      if (fl === 'tarmac') say('pema', `Dragging: ${peak} N to start. Now let's put logs under it.`, 'thinking');
-      else say('pema', `On rollers only ${peak} N! That's ${Math.round(res.rollers[0] && res.tarmac ? res.tarmac[0] / Math.max(1, peak) : 6)} times less.`, 'proud');
-      if (Object.keys(res).length === 2) setTimeout(() => { say('dawa', 'Rolling friction is much smaller than sliding friction. That is why we put wheels on things, and ball bearings inside the wheels.'); ctrl([{ text: 'Add to my notebook ✓', fn: () => finish('roll') }]); }, 2600);
+      if (fl === 'tarmac') say('result', `Dragging: ${peak} N to start. Now tap "Put logs under" and pull again.`);
+      else say('result', `On rollers: only ${peak} N. That is ${Math.round(res.rollers[0] && res.tarmac ? res.tarmac[0] / Math.max(1, peak) : 6)} times less.`);
+      if (Object.keys(res).length === 2) setTimeout(() => { say('idea', 'Rolling friction is much smaller than sliding friction. That is why we put wheels on things, and ball bearings inside the wheels.'); ctrl([{ text: 'Save result ✓', fn: () => finish('roll') }]); }, 2600);
       else chooser();
     });
     const render = trace => { table(['How', 'To start it', 'To keep it moving'], order.map(k => ({ on: rig.floor === k, cells: [k === 'tarmac' ? 'Dragging' : 'On log rollers', res[k] ? `<b>${res[k][0]} N</b>` : '–', res[k] ? `${res[k][1]} N` : '–'] })), 'Fair test: same crate, same floor. Only dragging vs rolling changes.'); graph(trace); };
     const chooser = () => ctrl(order.map(k => ({ text: (res[k] ? '✓ ' : '') + (k === 'tarmac' ? 'Drag it' : 'Put logs under'), cls: rig.floor === k ? 'primary' : 'ghost', on: rig.floor === k, fn: () => { rig.set(k); render(); chooser(); } })));
     X = rig; render(); chooser();
-    say('dawa', 'This crate of medicine is heavy. First drag it, then try it on round logs. Which needs less pull?');
+    say('do', 'First drag the crate across the floor by pulling the hook. Then put logs under it and pull again. Which needs less pull?');
   }
 
-  // ---------- 3. oil the prayer wheel ----------
+  // ---------- 3. oil the squeaky wheel ----------
   function runOil() {
     const st = { a: 0, w: 0, oiled: false, turns: 0, spinning: false, res: {}, can: null, drops: [], squeak: 0 };
     const WX = 760, WY = 840, WH = 500; // wheel base centre, height
     const W0 = 2.6 * Math.PI * 2; // same push every time: 2.6 turns per second
     const DEC = { dry: W0 / 2.2, oiled: W0 / 8 };
-    const render = () => table(['Prayer wheel', 'Turns from one push'], [{ on: !st.oiled, cells: ['Dry spindle', st.res.dry != null ? `<b>${st.res.dry}</b>` : '–'] }, { on: st.oiled, cells: ['Oiled spindle', st.res.oiled != null ? `<b>${st.res.oiled}</b>` : '–'] }], 'Fair test: Dawa gives it the same push every time. Only the oil changes.');
+    const render = () => table(['Wheel', 'Turns from one push'], [{ on: !st.oiled, cells: ['Dry spindle', st.res.dry != null ? `<b>${st.res.dry}</b>` : '–'] }, { on: st.oiled, cells: ['Oiled spindle', st.res.oiled != null ? `<b>${st.res.oiled}</b>` : '–'] }], 'Fair test: the wheel gets the same push every time. Only the oil changes.');
     const push = () => { if (st.spinning) return; st.w = W0; st.turns = 0; st.spinning = true; sound.blip(520, 0.08, 'triangle', 0.14); ctrl([]); };
     const drum = { x0: WX - 0, y0: 0 };
     X = {
@@ -259,12 +246,12 @@ export function createLab({ root, sound, reduceMotion, dawaFace, onDone, onExit 
       },
     };
     function rect() { const im = I.wheel, h = WH, w = im ? h * im.width / im.height : 238; return { x: WX - w / 2, y: WY - h, w, h }; }
-    function pour() { const c = st.can; c.used = true; tween.to(c, { x: WX + 120, y: WY - WH * 0.1 - 60, tilt: -0.7, duration: 0.4, onComplete: () => { let n = 0; const iv = setInterval(() => { st.drops.push({ x: WX + 6, y: WY - WH * 0.1 - 40, vy: 60 }); if (++n > 5) { clearInterval(iv); st.oiled = true; render(); tween.to(c, { x: 1150, y: 770, tilt: 0, duration: 0.5, delay: 0.3 }); say('pema', 'Oiled! Now the same push again.', 'proud'); } }, 160); } }); }
+    function pour() { const c = st.can; c.used = true; tween.to(c, { x: WX + 120, y: WY - WH * 0.1 - 60, tilt: -0.7, duration: 0.4, onComplete: () => { let n = 0; const iv = setInterval(() => { st.drops.push({ x: WX + 6, y: WY - WH * 0.1 - 40, vy: 60 }); if (++n > 5) { clearInterval(iv); st.oiled = true; render(); tween.to(c, { x: 1150, y: 770, tilt: 0, duration: 0.5, delay: 0.3 }); say('do', 'Oiled. Now tap the wheel again for the same push.'); } }, 160); } }); }
     function done(n) {
-      if (!st.oiled) { st.res.dry = n; render(); say('pema', `Only ${n} turns, and it squeaked the whole time.`, 'worried'); setTimeout(() => { say('dawa', 'Drag my oil can to the spindle at the bottom of the wheel.'); st.can = { x: 1150, y: 770, tilt: 0 }; }, 1800); }
-      else { st.res.oiled = n; render(); sound.right(); say('pema', `${n} turns with oil, against ${st.res.dry} dry! Same push.`, 'proud'); setTimeout(() => { say('dawa', 'Oil fills the tiny bumps, so the surfaces slide on a thin layer instead of rubbing. Lubricants like oil and grease reduce friction. Our jeep\'s wheels have grease too.'); ctrl([{ text: 'Add to my notebook ✓', fn: () => finish('oil') }]); }, 2200); }
+      if (!st.oiled) { st.res.dry = n; render(); say('result', `Dry: only ${n} turns, and it squeaked the whole time.`); setTimeout(() => { say('do', 'Drag the oil can to the spindle at the bottom of the wheel.'); st.can = { x: 1150, y: 770, tilt: 0 }; }, 1800); }
+      else { st.res.oiled = n; render(); sound.right(); say('result', `Oiled: ${n} turns, against ${st.res.dry} dry. Same push.`); setTimeout(() => { say('idea', 'Oil fills the tiny bumps, so the surfaces slide on a thin layer instead of rubbing. Lubricants like oil and grease reduce friction. The jeep\'s wheel bearings use grease too.'); ctrl([{ text: 'Save result ✓', fn: () => finish('oil') }]); }, 2200); }
     }
-    render(); say('dawa', 'This old prayer wheel squeaks. Tap it to give it one push. I always give the same push, so it is a fair test.');
+    render(); say('do', 'Tap the wheel to give it one push. It gets the same push every time, so this is a fair test.');
   }
 
   // ---------- 4. race through water ----------
@@ -303,31 +290,30 @@ export function createLab({ root, sound, reduceMotion, dawaFace, onDone, onExit 
     };
     function finishRace() {
       const win = L.reduce((a, o) => o.end < a.end ? o : a, L[0]);
-      if (pick === win.k) say('pema', `I guessed right! The pointed shape took ${win.end.toFixed(1)} s, the flat board ${L[0].end.toFixed(1)} s.`, 'proud');
-      else say('pema', `Not what I guessed! The pointed shape took ${win.end.toFixed(1)} s, the flat board ${L[0].end.toFixed(1)} s.`, 'worried');
-      setTimeout(() => { say('dawa', 'Water pushes back on anything moving through it. That is fluid friction, and air does it too. Pointed, smooth shapes like a fish, a bird or a boat slip through with the least.'); ctrl([{ text: 'Add to my notebook ✓', fn: () => finish('water') }]); }, 2600);
+      say('result', `${pick === win.k ? 'Your guess was right.' : 'Not what you guessed.'} The pointed shape took ${win.end.toFixed(1)} s, the flat board ${L[0].end.toFixed(1)} s.`);
+      setTimeout(() => { say('idea', 'Water pushes back on anything moving through it. That is fluid friction, and air does it too. Pointed, smooth shapes like a fish, a bird or a boat slip through with the least.'); ctrl([{ text: 'Save result ✓', fn: () => finish('water') }]); }, 2600);
     }
-    const choose = () => ctrl(L.map(o => ({ text: o.name, cls: pick === o.k ? 'primary' : 'ghost', on: pick === o.k, fn: () => { pick = o.k; render(); choose(); ctrl([{ text: 'Drop all three ›', fn: () => { racing = true; tt = 0; ctrl([]); say('pema', 'Go!', 'thinking'); } }]); } })));
+    const choose = () => ctrl(L.map(o => ({ text: o.name, cls: pick === o.k ? 'primary' : 'ghost', on: pick === o.k, fn: () => { pick = o.k; render(); choose(); ctrl([{ text: 'Drop all three ›', fn: () => { racing = true; tt = 0; ctrl([]); say('do', 'Watch the three shapes fall. Which reaches the bottom first?'); } }]); } })));
     render(); choose();
-    say('dawa', 'Three shapes, all the same weight. Which one will reach the bottom of the water first? Pick your guess.');
+    say('do', 'Three shapes, all the same weight. Which one will reach the bottom of the water first? Tap your guess, then tap Drop.');
   }
 
   // ---------- hub ----------
   let state = { open: new Set(), done: new Set() };
   function openHub(s) {
-    if (s) state = s; X = null; stage.classList.remove('exp'); P.show = true; P.mood = 'proud'; panel.hidden = true; ctrl([]);
-    $('.lab-title').textContent = "Dawa's garage"; $('.lab-ncert').textContent = 'Friction experiments'; $('.lab-back').textContent = '‹ Map';
+    if (s) state = s; X = null; stage.classList.remove('exp'); panel.hidden = true; ctrl([]);
+    $('.lab-title').textContent = 'Hands-on lab'; $('.lab-ncert').textContent = 'Bench experiments on friction'; $('.lab-back').textContent = '‹ Experiments';
     hub.hidden = false;
     hub.innerHTML = LABS.map(l => { const open = state.open.has(l.id), done = state.done.has(l.id);
-      return `<button class="lab-card ${open ? '' : 'locked'} ${done ? 'done' : ''}" data-id="${l.id}" ${open ? '' : 'disabled'}><span class="lab-prop"><img src="${l.prop}" alt=""></span><b>${l.title}</b><small>NCERT · ${l.ncert}</small><em>${done ? '✓ In your notebook' : open ? 'Try it' : `Opens after stage ${l.after}`}</em></button>`; }).join('');
+      return `<button class="lab-card ${open ? '' : 'locked'} ${done ? 'done' : ''}" data-id="${l.id}" ${open ? '' : 'disabled'}><span class="lab-prop"><img src="${l.prop}" alt=""></span><b>${l.title}</b><small>NCERT · ${l.ncert}</small><em>${done ? '✓ Done' : open ? 'Start ›' : `Opens after experiment ${l.after}`}</em></button>`; }).join('');
     hub.querySelectorAll('.lab-card').forEach(b => b.addEventListener('click', () => { sound.tap(); run(b.dataset.id); }));
     const nOpen = LABS.filter(l => state.open.has(l.id) && !state.done.has(l.id)).length;
-    say('dawa', nOpen ? 'Welcome to my garage! Each experiment here is one idea from the road, done with your own hands.' : state.open.size ? 'You have tried everything that is open. Climb further to open the next one.' : 'Finish the first climb, then come back. I will have an experiment ready.');
+    say('do', nOpen ? 'Pick an experiment. Each one tests an idea from the road with your own hands.' : state.open.size ? 'You have done every open experiment. Finish the next road experiment to open another.' : 'Finish Experiment 1 on the road first. Then the first bench experiment opens here.');
     if (!reduceMotion) tween.from(hub.querySelectorAll('.lab-card'), { y: 20, opacity: 0, stagger: 0.07, duration: 0.35, ease: 'power2.out' });
   }
   function run(id) {
-    const l = LABS.find(x => x.id === id); hub.hidden = true; P.show = false; stage.classList.add('exp');
-    $('.lab-title').textContent = l.title; $('.lab-ncert').textContent = 'NCERT · ' + l.ncert; $('.lab-back').textContent = '‹ Garage';
+    const l = LABS.find(x => x.id === id); hub.hidden = true; stage.classList.add('exp');
+    $('.lab-title').textContent = l.title; $('.lab-ncert').textContent = 'NCERT · ' + l.ncert; $('.lab-back').textContent = '‹ Lab';
     ({ pull: runPull, roll: runRoll, oil: runOil, water: runWater })[id]();
   }
   function finish(id) { state.done.add(id); onDone(id, LABS.find(l => l.id === id).done); sound.pickup(); openHub(); }
@@ -339,7 +325,7 @@ export function createLab({ root, sound, reduceMotion, dawaFace, onDone, onExit 
   const upH = () => { if (X) X.up(); }; cv.addEventListener('pointerup', upH); cv.addEventListener('pointercancel', upH);
   function frame(ts) {
     raf = requestAnimationFrame(frame); const dt = Math.min(0.05, (ts - (last || ts)) / 1000); last = ts; if (!ctx) return;
-    ctx.clearRect(0, 0, VW, VH); if (X) { X.step(dt); X.draw(ts / 1000); } drawPema();
+    ctx.clearRect(0, 0, VW, VH); if (X) { X.step(dt); X.draw(ts / 1000); }
   }
   function stop() { cancelAnimationFrame(raf); raf = 0; last = 0; }
   return {

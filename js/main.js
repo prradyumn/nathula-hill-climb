@@ -3,21 +3,18 @@ import tween from './tween.js';
 import { Jeep, Sim, SURFACES } from './physics.js';
 import { STAGES, buildTerrain } from './levels.js';
 import { World } from './world.js';
-import { STAGE_TEXT, SIGNS, FAIL_TEXT } from './content.js';
+import { STAGE_TEXT, SIGNS, FAIL_TEXT, VERDICT, GLOSSARY } from './content.js';
 import { createLessonPlayer } from './lessons.js';
 import { Sound } from './audio.js';
 import { UI } from './i18n.js';
 import { ASSETS } from './assets.js';
 import { MOMENTS } from './moments.js';
-import { createStory } from './story.js';
 import { BIG_Q, renderNotebook } from './notebook.js';
-import { simpleMapSvg, STOPS } from './simplemap.js';
 import { drawTripReport } from './tripreport.js';
-import { createLab, LABS, PEMA_FACE } from './lab.js';
-import { STORY } from './story-assets.js';
+import { createLab, LABS } from './lab.js';
 
 const $ = (s) => document.querySelector(s);
-const show = (id) => { document.querySelectorAll('.screen').forEach(s => s.hidden = s.id !== id); if (id) tween.fromTo(`#${id} .card, #${id} .title-wrap, #${id} .map-wrap`, { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, ease: 'power2.out' }); };
+const show = (id) => { document.querySelectorAll('.screen').forEach(s => s.hidden = s.id !== id); if (id) tween.fromTo(`#${id} .card`, { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, ease: 'power2.out' }); };
 const CATEGORY = 'FrictionHillClimb';
 
 // ---------- analytics (same bridge as the ConveGenius math games) ----------
@@ -45,7 +42,7 @@ document.body.classList.toggle('lowfx', low); // slow devices skip the CSS colou
 const canvas = $('#gl');
 // Loading splash: real progress from the texture loader; never waits longer than 10 s.
 const splashDone = () => { const s = $('#splash'); if (s && !s.classList.contains('out')) { s.classList.add('out'); setTimeout(() => s.remove(), 600); } };
-DefaultLoadingManager.onProgress = (url, n, total) => { if (!$('#splash-bar')) return; $('#splash-bar').style.width = Math.max(8, Math.round(n / total * 100)) + '%'; $('#splash-t').textContent = `Loading the road… ${n} of ${total}`; };
+DefaultLoadingManager.onProgress = (url, n, total) => { if (!$('#splash-bar')) return; $('#splash-bar').style.width = Math.max(8, Math.round(n / total * 100)) + '%'; $('#splash-t').textContent = `Loading the simulation… ${n} of ${total}`; };
 DefaultLoadingManager.onLoad = () => setTimeout(splashDone, 250);
 setTimeout(splashDone, 10000);
 function fatal(msg) { splashDone(); document.querySelectorAll('.screen').forEach(x => x.hidden = x.id !== 's-error'); if (msg) $('#err-t').textContent = msg; }
@@ -63,7 +60,7 @@ const atlasTex = new TextureLoader().load(ASSETS.atlas, tex => {
 let world;
 try { world = new World(canvas, { low, atlas: atlas3d, atlasTex, assets: ASSETS }); world.reduceMotion = reduceMotion; }
 catch (e) { fatal(); throw e; }
-canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fatal('The phone paused the 3D graphics. Tap Try again to restart the game. Your stars are saved.'); });
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fatal('The phone paused the 3D graphics. Tap Try again to restart. Your results are saved.'); });
 const sound = new Sound();
 addEventListener('resize', () => world.resize());
 // Rotating a phone: some browsers report the new size a moment after the event.
@@ -82,11 +79,11 @@ function newRun(stageId, setup, mode = 'drive') {
   const st = { ...STAGES[stageId - 1], signs: SIGNS[stageId] };
   const terrain = buildTerrain(st);
   const jeep = new Jeep({ tyre: setup.tyre, load: setup.load, greased: setup.greased });
-  jeep.fuelRate = st.fuelRate || 1; jeep.pedalCurve = st.pedalCurve; jeep.place(terrain, 4);
+  jeep.fuelRate = st.fuelRate ?? 1; jeep.pedalCurve = st.pedalCurve; jeep.place(terrain, 4);
   world.build(st, terrain, setup);
   document.body.dataset.sky = st.sky; // colour grade per stage (see .grade in style.css)
   G = { st, terrain, jeep, sim: new Sim(terrain, jeep), setup, mode, t: 0, best: 4, bestT: 0, slipT: 0, slipWin: [], slowmo: 0, slipShown: false, sand: st.sandUses || 0, gate: 0, gateWait: 0, ended: false, throttle: 0, gasTarget: 0, brake: 0, pickups: 0,
-    found: new Set(), foundText: {}, tried: new Set(), mo: null, goT: 0, ts: 1, trace: [], events: [], trT: 0, ghostRec: [], lastGas: 0 };
+    found: new Set(), foundText: {}, foundData: {}, thrSum: 0, thrN: 0, tried: new Set(), mo: null, goT: 0, ts: 1, trace: [], events: [], trT: 0, ghostRec: [], lastGas: 0 };
   world.setGhost(null);
   world.setShot(mode === 'menu' ? 'menu' : 'intro');
 }
@@ -131,14 +128,10 @@ $('#btn-quit').addEventListener('click', () => { G.paused = false; toMap(); });
 
 // ---------- title & map ----------
 document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => { lang = b.dataset.lang; applyLang(); sound.tap(); }));
-const story = createStory({ root: $('#s-story'), mascot: $('.mascot').getAttribute('src'), plates: ASSETS.bg && ASSETS.bg[1], atlas: { url: ASSETS.atlas, json: ASSETS.atlasJson }, sound, reduceMotion,
-  onDone: () => { progress.storySeen = true; save(); sendGameEvent('storyCompleted', { category: CATEGORY }); toMap(); } });
-function openStory() { document.querySelectorAll('.screen').forEach(x => { if (x.id !== 's-story') x.hidden = true; }); story.play(); }
-$('#btn-story').addEventListener('click', () => { sound.tap(); openStory(); });
 const allMoments = () => Object.values(MOMENTS).reduce((a, l) => a + l.length, 0) + LABS.length;
-// Dawa's garage: each experiment opens after its stage is finished.
+// Hands-on lab: each bench experiment opens after its road experiment is finished.
 const labState = () => ({ open: new Set(LABS.filter(l => (progress.stars[l.after] || 0) > 0).map(l => l.id)), done: new Set(progress.found.lab || []) });
-const lab = createLab({ root: $('#s-lab'), sound, reduceMotion, dawaFace: STORY.faces.dawa,
+const lab = createLab({ root: $('#s-lab'), sound, reduceMotion,
   onDone: (id, text) => { const f = progress.found.lab || []; if (!f.includes(id)) f.push(id); progress.found.lab = f; progress.foundText = { ...(progress.foundText || {}), ['lab_' + id]: text }; save(); sendGameEvent('labCompleted', { category: CATEGORY, lab: id }); },
   onExit: () => toMap() });
 function openLab(id) { show('s-lab'); lab.open(labState(), id); }
@@ -147,55 +140,52 @@ function foundAll() { const f = new Set(), t = {}; for (const [st, ids] of Objec
 function openNotebook() { const [f, t] = foundAll(); renderNotebook($('#nb-root'), f, t, allMoments()); show('s-notebook'); }
 $('#btn-notebook').addEventListener('click', () => { sound.tap(); openNotebook(); });
 $('#btn-nb-close').addEventListener('click', () => { sound.tap(); toMap(); });
-$('#btn-play').addEventListener('click', () => { phoneFullscreen(); sound.unlock(); sound.tap(); if (!started) { started = true; sendGameEvent('explorationActivityStarted', { category: CATEGORY, language: lang }); } openStory(); }); // Play always runs the story hands-free; it ends on the map, where the child picks a stage (Skip is always there)
+$('#btn-play').addEventListener('click', () => { phoneFullscreen(); sound.unlock(); sound.tap(); if (!started) { started = true; sendGameEvent('explorationActivityStarted', { category: CATEGORY, language: lang }); } toMap(); }); // Start goes straight to the experiment list
 
 function toMap() {
   $('#hud').hidden = true; sound.stopLoops(); lab.stop();
   newRun(Math.min(progress.unlocked, 5), { tyre: 'tread', load: 0, greased: true }, 'menu');
   drawMap(); show('s-map');
 }
+// Experiment list: one row per experiment, in order. Locked rows say what opens them.
 function drawMap() {
-  const svg = $('#map-svg'); svg.innerHTML = '';
-  const NS = 'http://www.w3.org/2000/svg', mk = (t, a, p = svg) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; };
-  svg.insertAdjacentHTML('beforeend', simpleMapSvg());
-  // Stage stops sit on the road of the simple climb map.
-  const pts = STOPS;
-  let total = 0;
-  STAGES.forEach((s, i) => {
-    const [x, y] = pts[i], T = STAGE_TEXT[s.id], stars = progress.stars[s.id] || 0; total += stars;
-    const locked = s.id > progress.unlocked, next = s.id === progress.unlocked;
-    const g = mk('g', { class: 'map-node' + (locked ? ' locked' : '') + (next ? ' next' : ''), transform: `translate(${x} ${y})`, tabindex: locked ? -1 : 0, role: 'button', 'aria-label': `Stage ${s.id}: ${T.place}` });
-    mk('circle', { r: 30, class: 'ring' }, g);
-    if (locked) { const lk = mk('g', { transform: 'translate(19 -21)' }, g); mk('circle', { r: 12, fill: '#fbf7ef', stroke: '#1e2a3a', 'stroke-width': 1.5 }, lk); mk('rect', { x: -5.5, y: -2, width: 11, height: 8, rx: 1.5, fill: '#1e2a3a' }, lk); mk('path', { d: 'M-3.5 -2 V-4.5 A3.5 3.5 0 0 1 3.5 -4.5 V-2', class: 'lock' }, lk); }
-    const n = mk('text', { y: 9, 'text-anchor': 'middle', 'font-size': 26 }, g); n.textContent = s.id;
-    // Label pill beside the node (right side; last node on the left so it stays on the map).
-    const side = i >= 3 ? -1 : 1, anchor = side > 0 ? 'start' : 'end', tx = side * 46;
-    const pill = mk('rect', { x: side > 0 ? 36 : -36 - 172, y: -23, width: 172, height: 46, rx: 12, fill: '#fbf7ef', opacity: 0.95, stroke: '#1e2a3a', 'stroke-opacity': 0.15 }, g);
-    const lab = mk('text', { x: tx, y: -3, 'text-anchor': anchor, 'font-size': 17, class: 'map-lab' }, g); lab.textContent = T.place;
-    const sub = mk('text', { x: tx, y: 15, 'text-anchor': anchor, 'font-size': 12, fill: '#4b5666', class: 'map-sub' }, g); sub.textContent = (progress.stars[s.id] ? '✓ ' : '') + BIG_Q[s.id].q;
-    requestAnimationFrame(() => { try { const w = Math.max(lab.getBBox().width, sub.getBBox().width) + 22; pill.setAttribute('width', w); pill.setAttribute('x', side > 0 ? 36 : -36 - w); } catch (e) {} });
-    for (let k = 0; k < 3; k++) mk('path', { d: starPath(-26 + k * 26, -48, 9), fill: k < stars ? '#f2a33a' : '#d6ccba', stroke: '#1e2a3a', 'stroke-width': 1.2 }, g);
-    if (!locked) { g.addEventListener('click', () => { sound.tap(); openBrief(s.id); }); g.addEventListener('keydown', e => { if (e.key === 'Enter') openBrief(s.id); }); }
-    tween.from(g, { scale: 0.6, opacity: 0, duration: 0.4, delay: 0.3 + i * 0.08, transformOrigin: 'center', ease: 'back.out(2)' });
-    if (next) tween.to(g.querySelector('.ring'), { attr: { r: 34 }, duration: 0.8, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+  const list = $('#exp-list'); list.innerHTML = '';
+  let total = 0, done = 0;
+  STAGES.forEach(s => {
+    const T = STAGE_TEXT[s.id], stars = progress.stars[s.id] || 0; total += stars; if (stars) done++;
+    const locked = s.id > progress.unlocked, next = s.id === progress.unlocked && !stars;
+    const li = document.createElement('li');
+    const b = document.createElement('button'); b.type = 'button';
+    b.className = 'exp' + (locked ? ' locked' : '') + (next ? ' next' : '') + (stars ? ' done' : '');
+    b.disabled = locked;
+    const starSvg = [0, 1, 2].map(k => `<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="${starPath(0, 0, 11)}" class="${k < stars ? 'on' : ''}"/></svg>`).join('');
+    b.innerHTML = `<span class="exp-n">${s.id}</span>
+      <span class="exp-body"><b>${BIG_Q[s.id].q}</b><small>Road: ${T.road.toLowerCase()} · You change: ${T.change}</small></span>
+      <span class="exp-end">${locked ? `<em>Finish experiment ${s.id - 1} first</em>` : `<span class="exp-stars" aria-label="${stars} of 3 stars">${starSvg}</span><em>${stars ? 'Repeat' : 'Start'} ›</em>`}</span>`;
+    b.setAttribute('aria-label', `Experiment ${s.id}: ${BIG_Q[s.id].q}${locked ? ' (locked)' : ''}`);
+    if (!locked) b.addEventListener('click', () => { sound.tap(); openBrief(s.id); });
+    li.appendChild(b); list.appendChild(li);
   });
+  if (!reduceMotion) tween.from('#exp-list .exp', { y: 10, opacity: 0, stagger: 0.05, duration: 0.3 });
   const nf = Object.values(progress.found || {}).reduce((a, f) => a + f.length, 0), nt = allMoments();
   const ls = labState(); $('#btn-garage .new').hidden = ![...ls.open].some(id => !ls.done.has(id));
-  $('#stars-total').textContent = `${total} / 15 ★ · ${nf} / ${nt} discoveries`;
+  $('#stars-total').textContent = `${done} of 5 done · ${nf} of ${nt} observations`;
 }
 function starPath(cx, cy, r) { let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; d += (i ? 'L' : 'M') + (cx + Math.cos(a) * rr).toFixed(1) + ' ' + (cy + Math.sin(a) * rr).toFixed(1); } return d + 'Z'; }
 
-// ---------- briefing / predict / garage ----------
-let choice = null, brief = null;
+// ---------- briefing / predict ----------
+let choice = null, reason = null, brief = null;
 function iconStyle(name) {
   const A = ASSETS.atlasJson, f = A.frames[name]; if (!f) return '';
   const s = 52 / Math.max(f.w, f.h);
   return `background-image:url(${ASSETS.atlas});background-size:${A.w * s}px ${A.h * s}px;background-position:${-f.x * s + (52 - f.w * s) / 2}px ${-f.y * s + (52 - f.h * s) / 2}px`;
 }
 function openBrief(id) {
-  const T = STAGE_TEXT[id]; brief = id; choice = T.predict.multi ? [] : null;
-  $('#brief-kicker').textContent = `${T.km} · ${T.place} · ${T.road} · Big question`;
-  $('#brief-title').textContent = BIG_Q[id].q; $('#brief-text').textContent = T.brief; $('#predict-q').textContent = T.predict.q;
+  const T = STAGE_TEXT[id]; brief = id; choice = T.predict.multi ? [] : null; reason = null; briefStep = 1;
+  $('#brief-kicker').textContent = `${T.km} of 5 · ${T.place}`;
+  $('#brief-title').textContent = BIG_Q[id].q; $('#brief-outcome').textContent = T.outcome; $('#brief-text').textContent = T.brief;
+  $('#brief-var').textContent = T.variable; $('#brief-measure').textContent = T.measure; $('#brief-same').textContent = T.same; $('#predict-q').textContent = T.predict.q;
+  const ol = $('#brief-steps'); ol.innerHTML = ''; T.steps.forEach(t => { const li = document.createElement('li'); li.textContent = t; ol.appendChild(li); });
   const box = $('#predict-choices'); box.innerHTML = '';
   T.predict.options.forEach(o => {
     const b = document.createElement('button'); b.className = 'choice'; b.type = 'button';
@@ -204,17 +194,56 @@ function openBrief(id) {
       sound.tap();
       if (T.predict.multi) { const i = choice.indexOf(o.id); i >= 0 ? choice.splice(i, 1) : choice.push(o.id); b.classList.toggle('on'); }
       else { choice = o.id; box.querySelectorAll('.choice').forEach(c => c.classList.remove('on')); b.classList.add('on'); }
-      $('#btn-go').disabled = T.predict.multi ? false : choice === null; $('#go-hint').hidden = !$('#btn-go').disabled;
+      showReasons(); goState();
       tween.fromTo(b, { scale: 0.97 }, { scale: 1, duration: 0.25, ease: 'back.out(3)' });
     });
     box.appendChild(b);
   });
-  $('#btn-go').disabled = !T.predict.multi; $('#go-hint').hidden = !$('#btn-go').disabled;
-  show('s-brief');
-  tween.from('#predict-choices .choice', { y: 10, opacity: 0, stagger: 0.07, duration: 0.3, delay: 0.15 });
+  // "Why do you think so?": a reason is asked for with every prediction, and shown again next to the result.
+  const rb = $('#predict-reasons'); rb.innerHTML = ''; $('#reason-wrap').hidden = !T.predict.multi;
+  T.predict.reasons.forEach((t, i) => {
+    const b = document.createElement('button'); b.className = 'choice reason'; b.type = 'button';
+    b.innerHTML = `<span>${t}</span><span class="tick"></span>`;
+    b.addEventListener('click', () => { sound.tap(); reason = i; rb.querySelectorAll('.choice').forEach(c => c.classList.remove('on')); b.classList.add('on'); goState(); });
+    rb.appendChild(b);
+  });
+  function showReasons() { const w = $('#reason-wrap'); if (!w.hidden) return; w.hidden = false; tween.from('#predict-reasons .choice', { y: 8, opacity: 0, stagger: 0.06, duration: 0.25 }); }
+  function goState() {
+    const picked = T.predict.multi || choice !== null;
+    $('#btn-go').disabled = !(picked && reason !== null);
+    $('#go-hint').textContent = !picked ? 'Pick a prediction to start' : 'Pick a reason to start'; $('#go-hint').hidden = briefStep !== 3 || !$('#btn-go').disabled;
+  }
+  goState();
+  show('s-brief'); setBriefStep(1, true);
 }
-$('#btn-brief-back').addEventListener('click', () => { sound.tap(); toMap(); });
-$('#btn-go').addEventListener('click', () => { sound.tap(); startStage(brief, choice); });
+// The brief is three short screens: 1 the question, 2 plan the fair test, 3 predict.
+let briefStep = 1;
+function setBriefStep(n, first) {
+  briefStep = n;
+  document.querySelectorAll('#s-brief .brief-step').forEach(e => e.hidden = +e.dataset.step !== n);
+  document.querySelectorAll('#brief-stepper li').forEach(li => { const k = +li.dataset.step; li.className = k < n ? 'done' : k === n ? 'on' : ''; li.toggleAttribute('aria-current', k === n); });
+  $('#btn-brief-back').textContent = n === 1 ? 'Experiments' : '‹ Back';
+  $('#btn-brief-next').hidden = n === 3; $('#btn-go').hidden = n !== 3; $('#go-hint').hidden = n !== 3 || !$('#btn-go').disabled;
+  $('#btn-brief-next').textContent = n === 1 ? 'Next: plan the test ›' : 'Next: predict ›';
+  $('#s-brief .card').scrollTop = 0;
+  const step = `#s-brief .brief-step[data-step="${n}"]`;
+  if (!first) tween.fromTo(step, { x: 18, opacity: 0 }, { x: 0, opacity: 1, duration: 0.3, ease: 'power2.out' });
+  if (n === 2) tween.from('#s-brief .fair-test > div, #brief-steps li', { y: 8, opacity: 0, stagger: 0.06, duration: 0.25 });
+  if (n === 3) tween.from('#predict-choices .choice', { y: 10, opacity: 0, stagger: 0.07, duration: 0.3, delay: 0.1 });
+  $('#btn-brief-next').focus({ preventScroll: true });
+}
+$('#btn-brief-next').addEventListener('click', () => { sound.tap(); setBriefStep(briefStep + 1); });
+$('#btn-brief-back').addEventListener('click', () => { sound.tap(); if (briefStep > 1) setBriefStep(briefStep - 1); else toMap(); });
+$('#btn-go').addEventListener('click', () => { sound.tap(); startStage(brief, choice, reason); });
+
+// ---------- key words (glossary) ----------
+$('#gloss-list').innerHTML = GLOSSARY.map(([w, d]) => `<div><dt>${w}</dt><dd>${d}</dd></div>`).join('');
+function openGloss() { sound.tap(); const g = $('#gloss'); g.hidden = false; $('#btn-gloss-close').focus(); tween.fromTo('.gloss-card', { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.3, ease: 'power2.out' }); }
+function closeGloss() { sound.tap(); $('#gloss').hidden = true; }
+$('#btn-gloss').addEventListener('click', openGloss); $('#btn-pause-gloss').addEventListener('click', openGloss);
+$('#btn-gloss-close').addEventListener('click', closeGloss);
+$('#gloss').addEventListener('click', e => { if (e.target.id === 'gloss') closeGloss(); });
+addEventListener('keydown', e => { if (e.code === 'Escape' && !$('#gloss').hidden) { e.stopImmediatePropagation(); closeGloss(); } }, true);
 
 function setupFor(id, c) {
   const s = { tyre: 'tread', load: 0, greased: true };
@@ -228,13 +257,14 @@ function predictionRight(id, c) {
   return Array.isArray(a) ? a.every(x => c.includes(x)) && c.length === a.length : c === a;
 }
 
-function startStage(id, c) {
+function startStage(id, c, why = null) {
   const setup = setupFor(id, c);
-  newRun(id, setup, 'drive'); G.choice = c; G.predicted = predictionRight(id, c);
+  newRun(id, setup, 'drive'); G.choice = c; G.reason = why; G.predicted = predictionRight(id, c);
   show(null); $('#hud').hidden = false;
   const T = STAGE_TEXT[id];
-  $('#hud-stage').textContent = `${id}. ${T.place}`;
-  $('#btn-sand').hidden = !(G.st.sandUses > 0); $('#sand-n').textContent = G.sand;
+  $('#hud-stage').textContent = `Experiment ${id} · ${T.place}`;
+  $('#task-goal').textContent = T.goal; $('#task-now').textContent = 'Get ready…';
+  $('.fuel').hidden = G.st.fuelRate === 0; $('#btn-sand').hidden = !(G.st.sandUses > 0); $('#sand-n').textContent = G.sand;
   G.magMode = null; $('#magnifier').hidden = !world.scienceView; closeLens(true); hudDisc();
   const gh = (progress.ghost || {})[id];
   if (gh && gh.pts && gh.pts.length > 4 && (id === 3 || setupLabel(id, gh.setup) !== setupLabel(id, setup))) { G.ghostPts = gh.pts; G.ghostLabel = id === 3 ? 'Your last try' : 'Last try: ' + setupLabel(id, gh.setup); world.setGhost(gh.pts); } else $('#ghost-tag').hidden = true;
@@ -247,7 +277,8 @@ function startStage(id, c) {
 }
 
 // ---------- HUD helpers ----------
-function tip(s, dur = 3.2) { const t = $('#hud-tip'); t.textContent = s; tween.killTweensOf(t); tween.fromTo(t, { opacity: 0, y: -8 }, { opacity: 1, y: 0, duration: 0.3 }); tween.to(t, { opacity: 0, duration: 0.4, delay: dur }); }
+// The instruction bar always shows the goal and the one thing to do now; a new instruction flashes in.
+function tip(s) { const t = $('#task-now'); if (t.textContent === s) return; t.textContent = s; const bar = $('#hud-task'); bar.classList.remove('flash'); void bar.offsetWidth; bar.classList.add('flash'); }
 function callout(s, color = '#fff') { const c = $('#callout'); c.textContent = s; c.style.color = color; tween.killTweensOf(c); tween.fromTo(c, { opacity: 0, scale: reduceMotion ? 1 : 0.7 }, { opacity: 1, scale: 1, duration: 0.35, ease: 'back.out(2)' }); tween.to(c, { opacity: 0, duration: 0.4, delay: 1.1 }); }
 
 // Magnifier: the tiny bumps on tyre and road, locked (grip) or skipping (sliding).
@@ -327,7 +358,7 @@ function drawBearing(J, dt) {
 // Steps (time nearly frozen, camera zoomed, spotlight) -> task (player does it) -> discovered.
 const momentCtx = () => { const J = G.jeep; return { G, J, W: world, rw: J.wheels[0], fw: J.wheels[1], setup: G.setup, gate: world.gates[G.gate] }; };
 const val = (v, c, m) => typeof v === 'function' ? v(c, m) : v;
-function hudDisc() { const n = (MOMENTS[G.st.id] || []).length; $('#hud-disc').textContent = `Discoveries ${G.found.size}/${n}`; }
+function hudDisc() { const n = (MOMENTS[G.st.id] || []).length; $('#hud-disc').textContent = `Observations ${G.found.size}/${n}`; }
 function updateMoments(dtReal, dtSim) {
   if (!G || G.mode !== 'drive') return;
   const list = MOMENTS[G.st.id] || [], c = momentCtx();
@@ -354,10 +385,7 @@ function lensView(cfg) {
   setMag(cfg.mag);
 }
 function setMag(mode) { G.magMode = mode || null; $('#magnifier').hidden = !mode && !world.scienceView; $('#magnifier').classList.toggle('big', !!mode); }
-// Pema rides along and reacts to each discovery (worried at a slip, thinking while you look, proud when you find it).
-const WORRY = new Set(['oil', 'sliding', 'mud', 'ice', 'static']);
-function pemaMood(m) { const im = $('#lens-face'); if (im.dataset.m === m) return; im.dataset.m = m; im.src = PEMA_FACE[m]; if (!reduceMotion) tween.fromTo(im, { y: 6, scale: 0.9 }, { y: 0, scale: 1, duration: 0.45, ease: 'back.out(3)' }); }
-// Discovery steps are read aloud with the device's own voice (free, works offline on most phones).
+// Observation steps are read aloud with the device's own voice (free, works offline on most phones).
 let voice = null;
 function speak(text) {
   try { const S = window.speechSynthesis; if (!S || !sound.on) return; S.cancel(); if (!text) return;
@@ -366,7 +394,6 @@ function speak(text) {
 }
 function openLens(def, c) {
   G.mo = { def, phase: 'step', i: -1, t: 0, m: {} };
-  $('#lens-face').dataset.m = ''; pemaMood(WORRY.has(def.id) ? 'worried' : 'thinking');
   def.snap && def.snap(c, G.mo.m);
   const el = $('#lens'); el.hidden = false; document.body.classList.add('lens-on', 'lens-step');
   $('#lens-ncert').textContent = 'NCERT · ' + def.ncert;
@@ -385,7 +412,7 @@ function nextStep() {
   lensView(st); world.setFocus(true); G.spot = Math.max(G.spot, 1.25); // spotlight closes in again for each step
   const el = $('#lens'); el.className = 'lens step';
   $('#lens-title').textContent = val(st.title, c, mo.m); $('#lens-say').textContent = text;
-  if (mo.i > 0) pemaMood('thinking'); speak(text);
+  speak(text);
   const chip = st.chip ? st.chip(c, mo.m) : ''; $('#lens-chip').textContent = chip; $('#lens-chip').hidden = !chip;
   $('#lens-go').textContent = mo.i === def.steps.length - 1 ? 'Your turn ›' : 'Next ›';
   [...$('#lens-dots').children].forEach((d, k) => d.classList.toggle('on', k <= mo.i));
@@ -404,13 +431,13 @@ function lensTask(c) {
 }
 function lensFound(c, quiet) {
   const mo = G.mo, def = mo.def; mo.phase = 'done'; mo.t = 0;
-  G.found.add(def.id); G.foundText[def.id] = def.found(c, mo.m); G.events.push({ kind: 'found', x: G.jeep.x, id: def.id });
+  G.found.add(def.id); G.foundText[def.id] = def.found(c, mo.m); G.foundData[def.id] = { ...mo.m }; G.events.push({ kind: 'found', x: G.jeep.x, id: def.id });
   const f = progress.found[G.st.id] || []; if (!f.includes(def.id)) f.push(def.id); progress.found[G.st.id] = f; progress.foundText = { ...(progress.foundText || {}), [def.id]: G.foundText[def.id] }; save();
   if (quiet) { hudDisc(); return; }
   if (!def.reveal && !reduceMotion) { world.setShot('hero'); G.heroT = 1.9; } // slow-motion moment by the wheel
   if (def.reveal) { lensView({ ...def.reveal }); world.setFocus(true); world.setShot('lens'); G.spot = 1.4; tween.to('#lens-vig', { opacity: 1, duration: 0.4 }); }
-  $('#lens').className = 'lens done'; $('#lens-title').textContent = 'Discovered!'; $('#lens-task').textContent = G.foundText[def.id];
-  pemaMood('proud'); speak('Discovered! ' + G.foundText[def.id]); buzz([0, 30, 60, 30]);
+  $('#lens').className = 'lens done'; $('#lens-title').textContent = 'Observed!'; $('#lens-task').textContent = G.foundText[def.id];
+  speak('Observed! ' + G.foundText[def.id]); buzz([0, 30, 60, 30]);
   $('#lens-bar').style.width = '100%'; sound.right(); hudDisc();
   tween.fromTo('#lens', { scale: 1.04 }, { scale: 1, duration: 0.5, ease: 'back.out(3)' });
   tween.fromTo('#hud-disc', { scale: 1.3 }, { scale: 1, duration: 0.5, ease: 'back.out(3)' });
@@ -419,7 +446,7 @@ function lensFound(c, quiet) {
 function closeLens(instant) {
   speak('');
   const el = $('#lens'); world.lens = null; world.setFocus(false); document.body.classList.remove('lens-on', 'lens-step');
-  if (G && G.mo) { G.mo = null; if (!G.ended && !(G.heroT > 0)) world.setShot('drive'); }
+  if (G && G.mo) { G.mo = null; if (!G.ended && !(G.heroT > 0)) world.setShot('drive'); if (!G.ended && G.mode === 'drive') tip(STAGE_TEXT[G.st.id].tip); }
   if (G) setMag(null);
   tween.to('#lens-vig', { opacity: 0, duration: 0.3 });
   $('#tags').innerHTML = ''; tagEls = {};
@@ -430,7 +457,7 @@ $('#lens-go').addEventListener('click', () => { if (G && G.mo && G.mo.phase === 
 
 // ---------- nudges ----------
 // When the child waits, a pulsing ring and a speech bubble point at exactly what to do next,
-// and Pema says it aloud. Nudges never fail a run; they repeat gently every few seconds.
+// and the device voice reads it aloud. Nudges never fail a run; they repeat gently every few seconds.
 const GAS = '#pedal-gas';
 const driveNudge = c => c.rw.contact && c.rw.slipping && Math.abs(c.rw.vs || 0) > 0.8 && G.throttle > 0.3 ? { to: GAS, text: 'The wheel is spinning. Press GAS more gently.' }
   : G.throttle < 0.15 ? { to: GAS, text: 'Press GAS to keep going.' } : null;
@@ -442,7 +469,7 @@ const TASK_NUDGE = {
   bearing: () => G.throttle < 0.15 ? { to: GAS, text: 'Press GAS and watch the bearing get hot.' } : null,
 };
 function nudgeWant() {
-  if (!G || G.mode !== 'drive' || G.ended || G.paused || G.locked > 0 || !sLab.hidden || !sStory.hidden) return null;
+  if (!G || G.mode !== 'drive' || G.ended || G.paused || G.locked > 0 || !sLab.hidden) return null;
   const mo = G.mo, c = momentCtx();
   if (mo) {
     if (mo.phase === 'step') return mo.t > mo.read ? { key: 'next' + mo.i, to: '#lens-go', delay: 0, text: mo.i === mo.def.steps.length - 1 ? 'Ready? Tap “Your turn” and try it!' : 'Got it? Tap Next.' } : null;
@@ -450,7 +477,7 @@ function nudgeWant() {
     const n = (TASK_NUDGE[mo.def.id] || driveNudge)(c, mo.m);
     return n && { key: 'task:' + n.text, delay: 3, ...n };
   }
-  const gate = world.gates[G.gate]; if (gate && gate.target === 0 && gate.x - c.J.x < 18) return null; // the flagman decides when to go
+  const gate = world.gates[G.gate]; if (gate && gate.target === 0 && gate.x - c.J.x < 18) return null; // the STOP sign decides when to go
   if (G.slipT > 1.6) return { key: 'slip', to: '.grip', delay: 0, text: 'Wheel spinning! Ease off the gas until the needle leaves the red.' };
   if (Math.abs(c.J.speed) < 0.4 && G.throttle < 0.1) return { key: 'go', to: GAS, delay: 3, text: 'Press GAS to drive up the hill.' };
   return null;
@@ -520,14 +547,14 @@ function drawOverlay(dt) {
 
 // ---------- the game loop ----------
 let last = performance.now(), acc30 = 0;
-// Performance: nothing renders behind full-screen scenes (story, garage); menus and end cards
+// Performance: nothing renders behind the full-screen lab; menus and end cards
 // redraw the 3D backdrop at 20 fps; a slow device drops to 1x pixels, then to 30 fps.
-const sLab = $('#s-lab'), sStory = $('#s-story'); let accBg = 0, perfT = 0, perfN = 0, tier = 0;
+const sLab = $('#s-lab'); let accBg = 0, perfT = 0, perfN = 0, tier = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   let dt = Math.min(0.05, (now - last) / 1000); last = now;
   updateNudge(dt);
-  if (!sLab.hidden || !sStory.hidden) return;
+  if (!sLab.hidden) return;
   if (G && G.mode === 'drive' && !G.ended && !G.paused && G.locked <= 0) {
     perfT += dt; perfN++;
     if (perfT > 2.5) { const avg = perfT / perfN; perfT = 0; perfN = 0;
@@ -549,20 +576,21 @@ function tick(dt) {
   const wantBrake = G.locked > 0 || G.gateHold ? 1 : G.ended ? 0.6 : Math.max(input.brake, input.kBrake || 0);
   G.throttle += (wantGas - G.throttle) * Math.min(1, dt * (wantGas > G.throttle ? 5 : 10));
   if (wantGas > 0.05 || input.brake || input.kBrake) G.lastGas = G.t;
+  if (G.locked <= 0 && !G.ended && wantGas > 0.1) { G.thrSum += wantGas * dt; G.thrN += dt; } // how hard GAS was pressed, for the results table
   { const h = 134 * G.throttle, r = $('#gas-level'); r.setAttribute('y', (148 - h).toFixed(1)); r.setAttribute('height', h.toFixed(1)); }
   if (G.locked > 0) { G.locked -= dt; if (G.locked <= 0) { G.bestT = G.t; G.goT = G.t; world.setShot('drive'); callout(tr('go'), '#fff'); sound.blip(880, 0.15, 'triangle', 0.15); } }
   // Slow motion moment on the first big slide of the stage.
   if (G.heroT > 0 && (G.heroT -= dt) <= 0 && !G.ended) world.setShot(G.mo && G.mo.phase === 'done' && G.mo.def.reveal ? 'lens' : 'drive');
   const tsWant = G.mo && G.mo.phase === 'step' ? 0.04 : G.heroT > 0 ? 0.3 : 1; G.ts += (tsWant - G.ts) * Math.min(1, dt * (tsWant < G.ts ? 9 : 3)); const ts = G.ts;
   G.sim.update(dt * ts, { gas: G.throttle, brake: wantBrake, hold: G.locked > 0 || G.ended || G.gateHold });
-  // Flagman gates (stage 3): stop, wait, GO.
+  // STOP signs (experiments 3 and 4): stop, wait, GO.
   const gate = world.gates[G.gate];
   if (gate) {
     const dist = gate.x - J.x;
     if (dist < 18 && gate.target === 0) {
-      if (!G.gateTold) { G.gateTold = true; tip(gate.kind === 'yak' ? 'A yak is on the road! Stop and let it cross.' : 'STOP! One-way traffic. Wait for the flagman to show GO.', 3); }
-      if (dist < 9 && Math.abs(J.speed) < 0.4) { G.gateWait += dt; G.gateHold = true; /* handbrake on while waiting */ if (G.gateWait > 1.3 && !(G.mo && G.mo.phase === 'step')) { gate.target = 1; G.gateHold = false; G.events.push({ kind: 'stop', x: gate.x, who: gate.kind }); world.setPaddle(gate, 'GO'); callout(tr('go'), '#3fa36b'); sound.blip(990, 0.15, 'triangle', 0.15); setTimeout(() => tip(gate.kind === 'yak' ? 'Hill start on snow: gentle on the gas, keep the grip meter out of the red.' : 'Start gently on the gravel. Watch the grip meter.', 3.4), 600); } }
-      if (J.x + 2.2 > gate.x + 2.4 + (gate.kind === 'yak' ? 0.6 : 0)) { J.x = gate.x + 0.2 + (gate.kind === 'yak' ? 0.6 : 0); J.vx = Math.min(0, J.vx) * 0.2; world.shake = 0.5; sound.thud(); }
+      if (!G.gateTold) { G.gateTold = true; tip('STOP sign ahead. Brake, stop, and wait until it turns to GO.'); }
+      if (dist < 9 && Math.abs(J.speed) < 0.4) { G.gateWait += dt; G.gateHold = true; /* handbrake on while waiting */ if (G.gateWait > 1.3 && !(G.mo && G.mo.phase === 'step')) { gate.target = 1; G.gateHold = false; G.events.push({ kind: 'stop', x: gate.x }); world.setPaddle(gate, 'GO'); callout(tr('go'), '#3fa36b'); sound.blip(990, 0.15, 'triangle', 0.15); setTimeout(() => tip(G.st.id === 4 ? 'GO! Press GAS gently on the snow. Keep the grip meter out of the red.' : 'GO! Pull away up the gravel. Watch the grip meter.'), 600); } }
+      if (J.x + 2.2 > gate.x + 2.4) { J.x = gate.x + 0.2; J.vx = Math.min(0, J.vx) * 0.2; world.shake = 0.5; sound.thud(); }
     }
     if (J.x > gate.x + 8) { G.gate++; G.gateTold = false; G.gateWait = 0; }
   }
@@ -587,7 +615,7 @@ function tick(dt) {
   G.needle = (G.needle || 0) + (shown - (G.needle || 0)) * Math.min(1, dt * 10);
   $('#grip-needle').setAttribute('transform', `rotate(${(G.needle / 1.25 * 180 - 90).toFixed(1)} 80 82)`);
   if (((G.ariaT = (G.ariaT || 0) + dt)) > 0.5) { G.ariaT = 0; $('.grip').setAttribute('aria-valuenow', Math.round(used * 100)); }
-  if (world.scienceView && ((G.visT = (G.visT || 0) + dt)) > 0.2) { G.visT = 0; const sf = rw.surf || 'dry'; $('#vis-road').textContent = `Road: ${SURF_NAMES[sf] || sf} · grip limit ${((rw.Fmax || 0) / 1000).toFixed(1)} kN`; }
+  if (world.scienceView && ((G.visT = (G.visT || 0) + dt)) > 0.2) { G.visT = 0; const sf = rw.surf || 'dry'; $('#vis-road').textContent = `Road: ${SURF_NAMES[sf] || sf} · grip limit ${(Math.round((rw.Fmax || 0) / 10) * 10).toLocaleString('en-IN')} N`; }
   $('.grip').classList.toggle('sliding', slipping); $('#grip-label').textContent = slipping ? 'Sliding! Ease off' : `Grip used ${(used * 100).toFixed(0)}%`;
   const prog = Math.max(0, Math.min(1, (J.x - 4) / (world.finishX - 4)));
   $('#hud-prog').style.width = prog * 100 + '%'; $('#hud-jeep').style.left = prog * 100 + '%';
@@ -617,8 +645,14 @@ function endRun(win, why) {
   G.ended = true; G.win = win; G.why = why; sound.stopLoops();
   const J = G.jeep;
   G.report = { slipTime: J.stats.slipTime, fuel: Math.max(0, J.fuel), pct: Math.round(Math.max(0, Math.min(1, (J.x - 4) / (world.finishX - 4))) * 100) };
+  G.data = runData();
+  if (G.st.id > 1) { // one row per drive in the results table (kept between sessions, last 6)
+    const T = STAGE_TEXT[G.st.id], list = (progress.trials = progress.trials || {})[G.st.id] = progress.trials[G.st.id] || [];
+    list.push({ v: T.val ? T.val(G.setup) : G.data.gasLabel, slip: +J.stats.slipTime.toFixed(1), pct: G.report.pct, win: !!win, why: why || '', fuel: Math.round(G.report.fuel) });
+    if (list.length > 6) list.shift(); save();
+  }
   if (win) {
-    world.setShot('finish'); sound.fanfare(); callout(G.st.id === 5 ? 'NATHULA PASS!' : 'MADE IT!', '#fff');
+    world.setShot('finish'); sound.fanfare(); callout('FINISHED!', '#fff');
     const cols = ['#2f6fd0', '#f4f4f0', '#d63a32', '#2f9a4a', '#f2c230'];
     for (let i = 0; i < 90; i++) world.fx.emit(J.x + (Math.random() - 0.5) * 6, J.y + 4, (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6, 3 + Math.random() * 4, (Math.random() - 0.5) * 4, cols[i % 5], 0.35, 2.2, 1);
   } else { world.setShot('fail'); sound.wrong(); callout(why === 'fuel' ? 'OUT OF FUEL' : why === 'flip' ? 'TOPPLED!' : 'STUCK!', '#ffd2cc'); }
@@ -642,18 +676,63 @@ function personalLine() {
   if (id === 2) return `Your ${s.tyre === 'tread' ? 'treaded' : 'smooth'} tyres made it up both wet climbs. Slip time: ${slip} s.`;
   if (id === 3) return `You kept the tyres gripping on the gravel. They only slid for ${slip} s.`;
   if (id === 4) return `With ${s.load ? 'sandbags pressing the rear tyres down' : 'a light jeep'}, you climbed the snow. Slip time: ${slip} s.`;
-  if (id === 5) return `Summit! You arrived with ${Math.round(r.fuel)}% fuel${s.greased ? ', thanks to greased bearings' : '. Greased bearings would have saved more'}.`;
-  return `You reached the viewpoint, with friction pushing you forward the whole way.`;
+  if (id === 5) return `Finished with ${Math.round(r.fuel)}% fuel left${s.greased ? ', thanks to greased bearings' : '. Greased bearings would have saved more'}.`;
+  return `You reached the finish, with friction pushing you forward the whole way.`;
 }
-const FAIR = { 2: s => `Fair test: only the tyres changed (${s.tyre === 'tread' ? 'deep treads' : 'smooth'}). Same road, same jeep, same driver.`,
-  3: () => 'Fair test: same tyres, same road. Only how hard you pressed the gas changed.',
-  4: s => `Fair test: same tyres, same snow. Only the load changed (${s.load ? '500 kg of sandbags' : 'no sandbags'}).`,
-  5: s => `Fair test: same snow and ice. You chose ${s.tyre === 'chain' ? 'chains' : 'no chains'} and ${s.greased ? 'greased' : 'dry'} bearings.` };
+// Numbers from this drive that the prediction check, the results table and the explanation use.
+const fmtN = v => (Math.round(Math.abs(v) / 10) * 10).toLocaleString('en-IN') + ' N';
+function runData() {
+  const avg = G.thrN > 0.5 ? G.thrSum / G.thrN : 0, oil = G.foundData.oil;
+  const slipOn = surf => G.trace.filter(p => p.slip && (surf === 'oil' ? p.surf === 'oil' : p.surf !== 'oil')).reduce((a, p) => a + p.dt, 0);
+  return { gasAvg: avg, gas: avg < 0.7 ? 'gently' : 'hard', gasLabel: `${avg < 0.7 ? 'Gently' : 'Hard'} (about ${Math.round(avg * 100)}%)`,
+    oilPct: oil ? Math.round(oil.oil / Math.max(1, oil.dry) * 100) : null, dry: oil && oil.dry, oil: oil && oil.oil, slipDry: slipOn('dry'), slipOil: slipOn('oil') };
+}
+// Results table rows. Experiment 1 compares two surfaces within one drive; 2 to 5 compare drives.
+function tableRows() {
+  const id = G.st.id, T = STAGE_TEXT[id], d = G.data;
+  if (id === 1) return { head: ['Surface', 'Grip limit', 'Wheels slid for'], rows: [
+    ['Dry tarmac', d.dry ? fmtN(d.dry) : 'not measured', d.slipDry.toFixed(1) + ' s'],
+    ['Oil patch', d.oil ? fmtN(d.oil) : 'not reached', G.found.has('oil') ? d.slipOil.toFixed(1) + ' s' : '–']], now: -1 };
+  const list = (progress.trials || {})[id] || [];
+  const head = ['Drive', T.col, 'Tyres slid for', 'Result'].concat(id === 5 ? ['Fuel left'] : []);
+  const rows = list.map((t, i) => [String(i + 1), t.v, t.slip + ' s', t.win ? 'Finished' : `${STOP_WORD[t.why] || 'Stuck'} at ${t.pct}%`].concat(id === 5 ? [t.win ? t.fuel + '%' : '–'] : []));
+  return { head, rows, now: rows.length - 1 };
+}
+const STOP_WORD = { fuel: 'Out of fuel', flip: 'Toppled' };
+// What the latest drive of each setting showed, in one line: the evidence for "Explain your result".
+function evidence() {
+  const id = G.st.id, d = G.data;
+  if (id === 1) return d.oil ? `Dry tarmac: grip limit ${fmtN(d.dry)}. Oil patch: ${fmtN(d.oil)}. On oil the wheels slid for ${d.slipOil.toFixed(1)} s.` : 'You did not reach the oil patch on this drive.';
+  const last = {}; for (const t of (progress.trials || {})[id] || []) last[t.v] = t;
+  return Object.values(last).map(t => `${t.v}: slid ${t.slip} s, ${t.win ? 'finished' : `${(STOP_WORD[t.why] || 'stuck').toLowerCase()} at ${t.pct}%`}`).join('. ') + '.';
+}
+const distinctSettings = () => G.st.id === 1 ? (G.found.has('oil') ? 2 : 1) : new Set(((progress.trials || {})[G.st.id] || []).map(t => t.v)).size;
+function fairLine() {
+  const id = G.st.id, list = (progress.trials || {})[id] || [];
+  if (id === 1) return 'Fair test: same jeep, same tyres, same load. Only the road surface changed.';
+  const n = distinctSettings(), what = { 2: 'tyres', 3: 'way of pressing GAS', 4: 'load', 5: 'setup' }[id];
+  if (id === 5 && list.length > 1) {
+    const [a, b] = list.slice(-2).map(t => t.v.split(' · '));
+    if (a[0] !== b[0] && a[1] !== b[1]) return 'Careful: between your last two drives you changed both the chains and the grease, so you cannot tell which one made the difference. Change only one at a time.';
+  }
+  return n > 1 ? `Fair test: you compared ${n} settings and kept everything else the same.` : `Only one setting tested so far. Drive again with the other ${what} to compare.`;
+}
 function openTrip() {
   const T = STAGE_TEXT[G.st.id];
-  $('#tr-kicker').textContent = `${T.km} · ${T.place} · Your drive`;
+  $('#tr-kicker').textContent = `${T.km} · ${T.place} · Your results`;
   $('#tr-title').textContent = personalLine();
-  const f = FAIR[G.st.id]; $('#tr-fair').textContent = f ? f(G.setup) : ''; $('#tr-fair').hidden = !f;
+  // Prediction (with the child's reason) next to what happened.
+  const opt = T.predict.multi ? (G.choice.length ? T.predict.options.filter(o => G.choice.includes(o.id)).map(o => o.text).join(' + ') : 'Fit nothing') : (T.predict.options.find(o => o.id === G.choice) || {}).text;
+  const ck = T.check(G, G.data); G.verdict = ck.verdict;
+  const pc = $('#tr-check'); pc.className = 'pcheck ' + ck.verdict; pc.innerHTML = '';
+  const add = (tag, cls, label, text) => { const e = document.createElement(tag); e.className = cls; if (label) { const b = document.createElement('b'); b.textContent = label; e.appendChild(b); } e.append(text); pc.appendChild(e); return e; };
+  add('p', 'pc-row', 'You predicted', opt || '');
+  if (G.reason != null) add('p', 'pc-row', 'Because', T.predict.reasons[G.reason]);
+  add('p', 'pc-row', 'What happened', ck.result);
+  add('p', 'pc-verdict', '', VERDICT[ck.verdict] + (ck.verdict !== 'yes' && ck.note ? ' ' + ck.note : ''));
+  const tb = tableRows(), tbl = $('#tr-table');
+  tbl.innerHTML = `<thead><tr>${tb.head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${tb.rows.map((r, i) => `<tr class="${i === tb.now ? 'now' : ''}">${r.map((c, k) => `<td>${c}${k === 0 && i === tb.now ? ' <em>this drive</em>' : ''}</td>`).join('')}</tr>`).join('')}</tbody>`;
+  $('#tr-fair').textContent = fairLine();
   $('#btn-tr-retry').textContent = G.win ? 'Drive again' : 'Try a different setup';
   show('s-trip');
   drawTripReport($('#tr-root'), { trace: G.trace, events: G.events, terrain: G.terrain, finishX: world.finishX, stageId: G.st.id, plate: ASSETS.bg && ASSETS.bg[G.st.id] && ASSETS.bg[G.st.id].far, atlas: ASSETS.atlas, atlasJson: ASSETS.atlasJson, win: G.win, why: G.why });
@@ -672,7 +751,7 @@ function openExplain() {
   for (const d of MOMENTS[G.st.id] || []) {
     const got = G.found.has(d.id), li = document.createElement('li'); li.className = got ? 'got' : '';
     const b = document.createElement('b'), sm = document.createElement('small'), sp = document.createElement('span');
-    b.textContent = d.title; sm.textContent = 'NCERT · ' + d.ncert; sp.textContent = got ? G.foundText[d.id] : 'Not discovered yet. ' + d.hint;
+    b.textContent = d.title; sm.textContent = 'NCERT · ' + d.ncert; sp.textContent = got ? G.foundText[d.id] : 'Not observed yet. ' + d.hint;
     li.append(b, sm, sp); ol.appendChild(li);
   }
   $('#btn-quiz').hidden = !G.win; $('#btn-retry').textContent = G.win ? tr('replay') : tr('retry');
@@ -690,11 +769,41 @@ function showSummary() {
 }
 $('#ex-again').addEventListener('click', () => { sound.tap(); $('#ex-summary').hidden = true; $('#ex-lesson').hidden = false; lesson.start(G.st.concept); });
 $('#btn-retry').addEventListener('click', () => { sound.tap(); lesson.stop(); openBrief(G.st.id); });
-let qi = 0, qRight = 0;
-$('#btn-quiz').addEventListener('click', () => { sound.tap(); qi = 0; qRight = 0; openQuiz(); });
+// After the lesson: "Explain your result" (claim, evidence from the child's own table, reasoning),
+// then two questions (one from the drive, one from real life).
+let qi = 0, qRight = 0, cer = null;
+$('#btn-quiz').addEventListener('click', () => { sound.tap(); qi = 0; qRight = 0; cer = { step: 'claim', claim: null, reason: null }; openCer(); });
+const shuffled = n => { const a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function openCer() {
+  const C = STAGE_TEXT[G.st.id].cer, claim = cer.step === 'claim', opts = claim ? C.claim : C.reason;
+  $('#qz-kicker').textContent = `Explain your result · Step ${claim ? 1 : 2} of 2`;
+  $('#qz-q').textContent = claim ? 'Claim: what did you find out?' : 'Reasoning: why did it happen?';
+  $('#qz-why').innerHTML = ''; $('#btn-qz-next').hidden = true;
+  const lead = $('#qz-lead'); lead.hidden = false; lead.innerHTML = `<b>${claim ? 'Your evidence' : 'You found'}</b>`; lead.append(claim ? evidence() : C.claim[0] + '.');
+  const box = $('#qz-answers'); box.innerHTML = '';
+  shuffled(opts.length).forEach(i => { const b = document.createElement('button'); b.className = 'answer'; b.dataset.i = i; b.textContent = opts[i]; b.addEventListener('click', () => cerAnswer(i, b)); box.appendChild(b); });
+  show('s-quiz'); tween.from('#qz-answers .answer', { y: 8, opacity: 0, stagger: 0.06, duration: 0.25 });
+}
+function cerAnswer(i, b) {
+  const C = STAGE_TEXT[G.st.id].cer, all = [...document.querySelectorAll('#qz-answers .answer')];
+  all.forEach(x => x.disabled = true); all.find(x => x.dataset.i === '0').classList.add('right');
+  cer[cer.step] = i;
+  if (i === 0) { sound.right(); tween.fromTo(b, { scale: 0.97 }, { scale: 1, duration: 0.3, ease: 'back.out(3)' }); }
+  else { b.classList.add('wrong'); sound.wrong(); tween.fromTo(b, { x: -6 }, { x: 0, duration: 0.4, ease: 'elastic.out(1, 0.3)' }); }
+  const why = $('#qz-why'), add = (cls, t) => { const p = document.createElement('p'); p.className = cls; p.textContent = t; why.appendChild(p); return p; };
+  if (cer.step === 'claim') {
+    if (i !== 0) add('qz-miss', 'Look at your evidence again. A claim must match the data.');
+    if (distinctSettings() < 2) add('qz-right', G.st.id === 1 ? 'To back up this claim, drive over the oil patch next time.' : 'Tip: you tested only one setting. Test the other one too, so your evidence can back up this claim.');
+  } else {
+    if (i !== 0) add('qz-miss', 'That does not explain the result with the science of friction.');
+    const box = add('qz-sentence', ''); box.innerHTML = '<b>Your explanation</b>';
+    box.append(`I found that ${C.claim[0].charAt(0).toLowerCase() + C.claim[0].slice(1)}. My evidence: ${evidence()} This happens because ${C.reason[0].charAt(0).toLowerCase() + C.reason[0].slice(1)}.`);
+  }
+  $('#btn-qz-next').hidden = false;
+}
 function openQuiz() {
   const Q = STAGE_TEXT[G.st.id].quiz[qi];
-  $('#qz-kicker').textContent = (Q.real ? 'Real life · ' : 'From your drive · ') + `Question ${qi + 1} of 2`; $('#qz-q').textContent = Q.q; $('#qz-why').textContent = ''; $('#btn-qz-next').hidden = true;
+  $('#qz-kicker').textContent = (Q.real ? 'Real life · ' : 'From your drive · ') + `Question ${qi + 1} of 2`; $('#qz-q').textContent = Q.q; $('#qz-why').textContent = ''; $('#btn-qz-next').hidden = true; $('#qz-lead').hidden = true;
   const box = $('#qz-answers'); box.innerHTML = '';
   Q.options.forEach((o, i) => { const b = document.createElement('button'); b.className = 'answer'; b.textContent = o; b.addEventListener('click', () => answer(i, b)); box.appendChild(b); });
   show('s-quiz'); tween.from('#qz-answers .answer', { y: 8, opacity: 0, stagger: 0.06, duration: 0.25 });
@@ -709,21 +818,33 @@ function answer(i, b) {
   if (i !== Q.answer) add('qz-miss', Q.fb && Q.fb[i]); add('qz-right', Q.why); add('qz-ev', ev);
   $('#btn-qz-next').hidden = false;
 }
-$('#btn-qz-next').addEventListener('click', () => { sound.tap(); qi++; if (qi < 2) openQuiz(); else openResult(); });
+$('#btn-qz-next').addEventListener('click', () => {
+  sound.tap();
+  if (cer && cer.step === 'claim') { cer.step = 'reason'; return openCer(); }
+  if (cer && cer.step === 'reason') { cer.step = 'done'; return openQuiz(); }
+  qi++; if (qi < 2) openQuiz(); else openResult();
+});
+// Stars reward the science (finishing the test, explaining it, the questions), never a lucky guess:
+// the prediction is checked against the result but not scored.
 function openResult() {
-  const id = G.st.id, got = [true, G.predicted, qRight === 2], n = got.filter(Boolean).length;
+  const id = G.st.id, cerOk = cer && cer.claim === 0 && cer.reason === 0, got = [true, cerOk, qRight === 2], n = got.filter(Boolean).length;
   progress.stars[id] = Math.max(progress.stars[id] || 0, n); progress.unlocked = Math.max(progress.unlocked, Math.min(5, id + 1)); save();
   $('#rs-kicker').textContent = `${STAGE_TEXT[id].km} · ${STAGE_TEXT[id].place}`;
-  $('#rs-title').textContent = n === 3 ? 'Perfect climb!' : n === 2 ? 'Great driving!' : 'You made it!';
+  $('#rs-title').textContent = n === 3 ? 'Experiment complete: all 3 stars' : n === 2 ? 'Experiment complete: 2 stars' : 'Experiment complete';
   const st = $('#rs-stars'); st.innerHTML = '';
   for (let k = 0; k < 3; k++) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '-12 -12 24 24'); s.innerHTML = `<path d="${starPath(0, 0, 11)}" fill="${k < n ? '#f2a33a' : '#d6ccba'}" stroke="#1e2a3a" stroke-width="1"/>`; st.appendChild(s); }
   const why = $('#rs-why'); why.innerHTML = '';
-  [['Finished the stage', got[0]], ['Predicted the right setup', got[1]], [`Quiz: ${qRight} of 2 correct`, got[2]], [`Discoveries: ${G.found.size} of ${(MOMENTS[id] || []).length}`, G.found.size === (MOMENTS[id] || []).length]].forEach(([t, ok]) => { const li = document.createElement('li'); li.className = ok ? 'got' : ''; li.innerHTML = `<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="${starPath(0, 0, 11)}"/></svg>${t}`; why.appendChild(li); });
+  [['Finished the test road', got[0]], [cerOk ? 'Explained your result with a claim, evidence and a reason' : 'Explain your result: claim and reason', got[1]], [`Questions: ${qRight} of 2 correct`, got[2]]].forEach(([t, ok]) => { const li = document.createElement('li'); li.className = ok ? 'got' : ''; li.innerHTML = `<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="${starPath(0, 0, 11)}"/></svg>${t}`; why.appendChild(li); });
+  // Not scored, but shown: the prediction check, the fair-test comparison and the observations.
+  const nSet = distinctSettings(), nObs = (MOMENTS[id] || []).length;
+  [[`Prediction checked against your result (not scored): ${G.verdict === 'yes' ? 'supported' : G.verdict === 'no' ? 'not supported' : 'not clear yet'}`, true],
+   [id === 1 ? (nSet > 1 ? 'Compared dry tarmac with oil' : 'Oil patch not reached yet') : nSet > 1 ? `Fair test: compared ${nSet} settings` : 'Fair test: test the other setting to compare', nSet > 1],
+   [`Observations: ${G.found.size} of ${nObs}`, G.found.size === nObs]].forEach(([t, ok]) => { const li = document.createElement('li'); li.className = 'info' + (ok ? ' ok' : ''); li.innerHTML = '<i aria-hidden="true"></i>'; li.append(t); why.appendChild(li); });
   const nl = LABS.find(l => l.after === id && !(progress.found.lab || []).includes(l.id));
-  $('#btn-rs-lab').hidden = !nl; if (nl) { $('#btn-rs-lab').textContent = `Garage: ${nl.title} ›`; $('#btn-rs-lab').dataset.id = nl.id; }
+  $('#btn-rs-lab').hidden = !nl; if (nl) { $('#btn-rs-lab').textContent = `Lab: ${nl.title} ›`; $('#btn-rs-lab').dataset.id = nl.id; }
   show('s-result');
   tween.from('#rs-stars svg', { scale: 0, rotation: -90, stagger: 0.18, duration: 0.5, ease: 'back.out(2.5)', delay: 0.2 });
-  sendGameEvent('stageCompleted', { category: CATEGORY, stage: id, stars: n, predicted: G.predicted, quizCorrect: qRight, setup: G.setup });
+  sendGameEvent('stageCompleted', { category: CATEGORY, stage: id, stars: n, predicted: G.predicted, predictionReason: G.reason, predictionVerdict: G.verdict, explained: cerOk, quizCorrect: qRight, settingsCompared: nSet, setup: G.setup });
   if (id === 5) sendGameEvent('explorationActivityCompleted', { category: CATEGORY, timeSpent: Math.round((Date.now() - t0) / 1000) });
 }
 $('#btn-rs-retry').addEventListener('click', () => { sound.tap(); openBrief(G.st.id); });
@@ -741,13 +862,5 @@ atlasIcon($('#fuel-ico'), 'fuel', 26); atlasIcon($('#sand-ico'), 'sandsack', 44)
 applyLang();
 newRun(1, { tyre: 'tread', load: 0, greased: true }, 'menu');
 show('s-title');
-// Title entrance: emblem, pill, title lines, line of text, then the Play button pops.
-if (!reduceMotion) tween.timeline()
-  .from('.t-badge', { y: -16, opacity: 0, duration: 0.5, ease: 'back.out(2)' }, 0.15)
-  .from('.t-kicker', { y: 8, opacity: 0, duration: 0.35 }, 0.3)
-  .from('.game-title span', { y: 26, opacity: 0, stagger: 0.12, duration: 0.55, ease: 'back.out(1.8)' }, 0.38)
-  .from('.t-lede', { y: 10, opacity: 0, duration: 0.4 }, 0.7)
-  .from('.btn-play', { scale: 0.6, opacity: 0, duration: 0.5, ease: 'back.out(2.6)' }, 0.85)
-  .from('.t-lang', { opacity: 0, duration: 0.4 }, 1.1);
 requestAnimationFrame(frame);
 window.__game = { get G() { return G; }, world, startStage, openBrief, toMap, openLab, get progress() { return progress; } };

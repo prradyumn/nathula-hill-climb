@@ -3,96 +3,114 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <title>Nathula Hill Climb</title>
+  <title>Friction Hill Climb · Science simulation</title>
   <link rel="stylesheet" href="./css/style.css" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M4 58 L22 22 L32 36 L42 10 L60 58Z' fill='%237d93b8'/%3E%3Cpath d='M42 10 L48 20 L42 18 L37 23Z' fill='%23fff'/%3E%3C/svg%3E" />
 </head>
 <body>
   <canvas id="gl"></canvas>
   <div class="grade" id="grade" aria-hidden="true"></div>
-  <div class="splash" id="splash" role="status" aria-live="polite"><div class="splash-in"><h1>Nathula Hill Climb</h1><div class="splash-bar"><i id="splash-bar"></i></div><p id="splash-t">Loading the road…</p></div></div>
+  <div class="splash" id="splash" role="status" aria-live="polite"><div class="splash-in"><h1>Friction Hill Climb</h1><div class="splash-bar"><i id="splash-bar"></i></div><p id="splash-t">Loading the simulation…</p></div></div>
   <section class="screen" id="s-error" hidden><div class="card small"><h2>This phone can't draw the 3D road</h2><p class="lede" id="err-t">The game needs WebGL graphics, which are switched off or not available here. Try Chrome, or another phone.</p><div class="row center"><button class="btn primary" id="btn-reload">Try again</button></div></div></section>
 
-  <!-- Title -->
+  <!-- Title: what this is and how it works, then one button. -->
   <section class="screen" id="s-title">
-    <div class="title-wrap">
-      <svg class="t-badge" viewBox="0 0 120 76" aria-hidden="true">
-        <path d="M6 70 L38 26 L52 44 L66 12 L114 70Z" fill="#7d93b8"/><path d="M66 12 L114 70 L80 70 L72 40Z" fill="#5f769c"/><path d="M38 26 L52 44 L44 70 L6 70Z" fill="#94a9cb"/>
-        <path d="M66 12 L75 26 L69 24 L64 30 L59 25Z" fill="#fffdf8"/><path d="M38 26 L44 34 L39 33 L35 37 L33 33Z" fill="#fffdf8"/>
-        <path d="M30 70 C50 60 46 54 62 50 S78 40 70 34" fill="none" stroke="#f2c230" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="5 4"/>
-        <path d="M14 22 Q34 30 52 20" fill="none" stroke="#fffdf8" stroke-width="1" opacity=".8"/>
-        <g><rect x="18" y="23" width="5" height="6" fill="#2f6fd0"/><rect x="26" y="25.5" width="5" height="6" fill="#fffdf8"/><rect x="34" y="25.5" width="5" height="6" fill="#d63a32"/><rect x="42" y="23.5" width="5" height="6" fill="#2f9a4a"/></g>
-      </svg>
-      <p class="t-kicker" data-i18n="kicker">Class 8 Science · Friction</p>
-      <h1 class="game-title"><span>Nathula</span><span>Hill Climb</span></h1>
-      <p class="t-lede" data-i18n="lede">Drive from Gangtok to Nathula Pass. Win each climb with the science of friction.</p>
-      <button class="btn-play" id="btn-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg><span data-i18n="play">Play</span></button>
-    </div>
-    <div class="lang t-lang" role="group" aria-label="Language">
-      <button data-lang="en" class="on">EN</button><button data-lang="ne">नेपाली</button><button data-lang="hi">हिंदी</button>
+    <div class="card intro">
+      <p class="kicker" data-i18n="kicker">Class 8 Science · Friction</p>
+      <h1 class="game-title">Friction Hill Climb</h1>
+      <p class="lede" data-i18n="lede">A science simulation. Drive a jeep on five test roads and find out how friction works.</p>
+      <ol class="how">
+        <li><b>Read the aim</b><span>Each experiment asks one question and tells you what to do.</span></li>
+        <li><b>Predict, then test</b><span>Pick your answer and your reason, then drive and follow the instructions on screen.</span></li>
+        <li><b>Check your results</b><span>Compare your drives in a table, explain what you found and answer two questions.</span></li>
+      </ol>
+      <div class="intro-foot">
+        <div class="lang" role="group" aria-label="Language"><button data-lang="en" class="on">EN</button><button data-lang="ne">नेपाली</button><button data-lang="hi">हिंदी</button></div>
+        <button class="btn primary big" id="btn-play"><span data-i18n="play">Start</span></button>
+      </div>
     </div>
   </section>
 
   <!-- Friction notebook -->
   <section class="screen" id="s-notebook" hidden>
-    <div class="card notebook"><div id="nb-root"></div><div class="row end"><button class="btn primary" id="btn-nb-close">Back to the map</button></div></div>
+    <div class="card notebook"><div id="nb-root"></div><div class="row end"><button class="btn primary" id="btn-nb-close">Back to experiments</button></div></div>
   </section>
 
-  <!-- Dawa's garage lab -->
-  <section class="screen lab" id="s-lab" hidden aria-label="Dawa's garage"></section>
+  <!-- Hands-on lab -->
+  <section class="screen lab" id="s-lab" hidden aria-label="Hands-on lab"></section>
 
-  <!-- Story hook -->
-  <section class="screen story" id="s-story" hidden aria-label="Story">
-    <div class="st-wrap"><div class="st-stage" id="st-stage"></div></div>
-        <div class="st-cap">
-      <div class="st-meta"><span id="st-place"></span><span class="st-dots" id="st-dots"></span><span class="st-tools"><button class="st-chip" id="st-sound" aria-pressed="true">Sound on</button><button class="st-chip" id="st-skip">Skip story</button></span></div>
-      <p id="st-text"></p>
+  <!-- Experiment list -->
+  <section class="screen" id="s-map" hidden>
+    <div class="card exps">
+      <header class="bar"><h2 data-i18n="route">Experiments</h2><span class="stars-total" id="stars-total"></span><button class="btn ghost small" id="btn-garage">Hands-on lab<i class="new" hidden>New</i></button><button class="btn ghost small" id="btn-notebook">Concept map</button></header>
+      <p class="lede exps-lede">Do the experiments in order. Each one opens when you finish the one before.</p>
+      <ol class="exp-list" id="exp-list"></ol>
     </div>
   </section>
 
-  <!-- Route map -->
-  <section class="screen" id="s-map" hidden>
-    <header class="bar"><h2 data-i18n="route">The road to Nathula</h2><span class="stars-total" id="stars-total"></span><button class="btn ghost small" id="btn-garage">Garage<i class="new" hidden>New</i></button><button class="btn ghost small" id="btn-notebook">Notebook</button><button class="btn ghost small" id="btn-story">Story</button></header>
-    <div class="map-wrap"><svg id="map-svg" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet"></svg></div>
-  </section>
-
-  <!-- Briefing + predict + garage -->
+  <!-- Briefing: aim, what to do, predict -->
   <section class="screen" id="s-brief" hidden>
     <div class="card brief">
-      <img class="mascot" src="./assets/images/mascot.webp" alt="" />
-      <div class="brief-body">
+      <div class="brief-top">
         <p class="kicker" id="brief-kicker"></p>
-        <h2 id="brief-title"></h2>
-        <p class="lede" id="brief-text"></p>
-        <div class="predict">
-          <h3 id="predict-q"></h3>
-          <div class="choices" id="predict-choices"></div>
-        </div>
-        <div class="row end"><span class="go-hint" id="go-hint">Pick an answer first</span><button class="btn ghost" id="btn-brief-back" data-i18n="map">Map</button><button class="btn primary" id="btn-go" disabled data-i18n="test">Test it on the road</button></div>
+        <ol class="stepper" id="brief-stepper" aria-label="Before you drive">
+          <li data-step="1"><i>1</i><span>The question</span></li>
+          <li data-step="2"><i>2</i><span>Plan the test</span></li>
+          <li data-step="3"><i>3</i><span>Predict</span></li>
+        </ol>
       </div>
+
+      <!-- Step 1: the question, the aim and what you will be able to explain -->
+      <div class="brief-step" data-step="1">
+        <h2 class="bq" id="brief-title"></h2>
+        <p class="lede bq-aim" id="brief-text"></p>
+        <p class="outcome"><b>By the end, you can</b><span id="brief-outcome"></span></p>
+      </div>
+
+      <!-- Step 2: the fair test and what to do on the road -->
+      <div class="brief-step" data-step="2" hidden>
+        <h2>Plan a fair test</h2>
+        <dl class="fair-test">
+          <div><dt>You change</dt><dd id="brief-var"></dd></div>
+          <div><dt>You measure</dt><dd id="brief-measure"></dd></div>
+          <div><dt>Keep the same</dt><dd id="brief-same"></dd></div>
+        </dl>
+        <h3 class="sec">On the road</h3><ol class="steps" id="brief-steps"></ol>
+      </div>
+
+      <!-- Step 3: predict, and say why -->
+      <div class="brief-step predict" data-step="3" hidden>
+        <h2 class="predict-q" id="predict-q"></h2>
+        <div class="choices" id="predict-choices"></div>
+        <div class="reason-wrap" id="reason-wrap" hidden>
+          <h3 class="sec">Why do you think so?</h3>
+          <div class="reasons" id="predict-reasons"></div>
+        </div>
+      </div>
+
+      <div class="row end"><button class="btn ghost small kw" id="btn-gloss">Key words</button><span class="go-hint" id="go-hint" hidden>Pick an answer to start</span><button class="btn ghost" id="btn-brief-back">Experiments</button><button class="btn primary" id="btn-brief-next">Next ›</button><button class="btn primary" id="btn-go" disabled hidden data-i18n="test">Start the test</button></div>
     </div>
   </section>
 
   <!-- Drive HUD -->
   <section class="hud" id="hud" hidden>
     <div class="hud-top">
-      <div class="chip-stage"><span id="hud-stage"></span><div class="prog"><i id="hud-prog"></i><b id="hud-jeep"></b></div><small class="disc" id="hud-disc">Discoveries 0/3</small></div>
+      <div class="chip-stage"><span id="hud-stage"></span><div class="prog"><i id="hud-prog"></i><b id="hud-jeep"></b></div><small class="disc" id="hud-disc">Observations 0/3</small></div>
+      <div class="task-bar" id="hud-task" role="status" aria-live="polite"><span class="tb-goal"><b>Goal</b><span id="task-goal"></span></span><span class="tb-now"><b>Do this now</b><span id="task-now"></span></span></div>
       <div class="hud-right">
         <div class="fuel" title="Fuel"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" class="track"/><circle cx="20" cy="20" r="16" class="val" id="fuel-ring"/></svg><span class="fuel-ico" id="fuel-ico"></span></div>
         <button class="icon-btn" id="btn-science" aria-pressed="false" title="Friction vision (V)" aria-label="Friction vision"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="M14.5 14.5L20 20"/><path d="M7 11l2-3 2 3"/></svg></button>
         <button class="icon-btn" id="btn-pause" title="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
       </div>
     </div>
-    <div class="tip" id="hud-tip"></div>
-    <div class="vision" id="vision" hidden><b>Friction vision</b><span><i style="background:#16b364"></i>Friction</span><span><i style="background:#9b6bff"></i>Gravity</span><span><i style="background:#0ea5e9"></i>Pressing</span><span><i style="background:#e2e8f0;box-shadow:0 0 0 1px #94a3b8"></i>Grip limit</span><small id="vis-road"></small></div>
+    <div class="vision" id="vision" hidden><b>Friction vision</b><span><i style="background:#16b364"></i>Friction</span><span><i style="background:#9b6bff"></i>Weight</span><span><i style="background:#0ea5e9"></i>Pressing</span><span><i style="background:#e2e8f0;box-shadow:0 0 0 1px #94a3b8"></i>Grip limit</span><small id="vis-road"></small></div>
     <div class="magnifier" id="magnifier" hidden><b class="zoomx">×1000</b><canvas id="mag" width="220" height="220"></canvas><span id="mag-label">GRIP</span></div>
     <div class="lens-vig" id="lens-vig"></div>
     <div class="tags" id="tags"></div>
     <div class="ghost-tag" id="ghost-tag" hidden></div>
     <svg class="mag-line" aria-hidden="true"><line id="mag-line" x1="0" y1="0" x2="0" y2="0"/></svg>
     <div class="lens" id="lens" hidden role="status" aria-live="polite">
-      <img class="lens-face" id="lens-face" alt="">
-      <div class="lens-top"><span class="lens-k">Discovery</span><span class="dots" id="lens-dots"></span><span class="lens-ncert" id="lens-ncert"></span></div>
+      <div class="lens-top"><span class="lens-k">Observation</span><span class="dots" id="lens-dots"></span><span class="lens-ncert" id="lens-ncert"></span></div>
       <h3 id="lens-title"></h3>
       <p id="lens-say"></p>
       <div class="lens-chip" id="lens-chip" hidden></div>
@@ -154,9 +172,14 @@
   <!-- Explain + quiz -->
   <section class="screen" id="s-trip" hidden>
     <div class="card trip">
-      <div class="trip-head"><p class="kicker" id="tr-kicker"></p><h2 id="tr-title"></h2><p class="fair" id="tr-fair"></p></div>
+      <div class="trip-head"><p class="kicker" id="tr-kicker"></p><h2 id="tr-title"></h2></div>
+      <div class="trip-data">
+        <div class="pcheck" id="tr-check"></div>
+        <div class="trials"><h3 class="sec">Your results table</h3><div class="tbl-wrap"><table id="tr-table"></table></div><p class="fair" id="tr-fair"></p></div>
+      </div>
+      <h3 class="sec">Your drive, metre by metre</h3>
       <div id="tr-root"></div>
-      <div class="row end"><button class="btn ghost" id="btn-tr-retry">Try again</button><button class="btn primary" id="btn-tr-next">What you discovered ›</button></div>
+      <div class="row end"><button class="btn ghost" id="btn-tr-retry">Try again</button><button class="btn primary" id="btn-tr-next">What it means ›</button></div>
     </div>
   </section>
 
@@ -170,7 +193,7 @@
       </div>
       <div class="ex-summary" id="ex-summary" hidden>
         <p class="answer-line" id="ex-answer"></p><p class="personal" id="ex-personal"></p>
-        <div class="found-wrap"><p class="kicker">What you discovered on the road</p><ol class="found-list" id="ex-lines"></ol></div>
+        <div class="found-wrap"><p class="kicker">Your observations</p><ol class="found-list" id="ex-lines"></ol></div>
         <div class="row end"><button class="btn ghost" id="ex-again">↺ Watch again</button><button class="btn ghost" id="btn-retry" data-i18n="retry">Try a different setup</button><button class="btn primary" id="btn-quiz" data-i18n="check">Check what you learnt</button></div>
       </div>
     </div>
@@ -180,6 +203,7 @@
     <div class="card quiz">
       <p class="kicker" id="qz-kicker"></p>
       <h2 id="qz-q"></h2>
+      <p class="qz-lead" id="qz-lead" hidden></p>
       <div class="answers" id="qz-answers"></div>
       <div class="why" id="qz-why" aria-live="polite"></div>
       <div class="row end"><button class="btn primary" id="btn-qz-next" hidden data-i18n="next">Next</button></div>
@@ -188,43 +212,50 @@
 
   <section class="screen" id="s-result" hidden>
     <div class="card result">
-      <img class="mascot big" src="./assets/images/mascot.webp" alt="" />
       <p class="kicker" id="rs-kicker"></p>
       <h2 id="rs-title"></h2>
       <div class="stars" id="rs-stars"></div>
       <ul class="star-why" id="rs-why"></ul>
-      <div class="row center"><button class="btn ghost" id="btn-rs-retry" data-i18n="replay">Replay stage</button><button class="btn ghost" id="btn-rs-lab" hidden>New in the garage ›</button><button class="btn primary" id="btn-rs-next" data-i18n="continue">Continue</button></div>
+      <div class="row center"><button class="btn ghost" id="btn-rs-retry" data-i18n="replay">Repeat experiment</button><button class="btn ghost" id="btn-rs-lab" hidden>New in the lab ›</button><button class="btn primary" id="btn-rs-next" data-i18n="continue">Continue</button></div>
     </div>
   </section>
 
   <section class="screen" id="s-pause" hidden>
-    <div class="card small"><h2 data-i18n="paused">Paused</h2><div class="row center"><button class="btn ghost" id="btn-quit" data-i18n="map">Map</button><button class="btn primary" id="btn-resume" data-i18n="resume">Resume</button></div></div>
+    <div class="card small"><h2 data-i18n="paused">Paused</h2><div class="row center"><button class="btn ghost" id="btn-pause-gloss">Key words</button><button class="btn ghost" id="btn-quit" data-i18n="map">Experiments</button><button class="btn primary" id="btn-resume" data-i18n="resume">Resume</button></div></div>
   </section>
 
   <section class="screen" id="s-summit" hidden>
     <div class="card summit">
-      <p class="kicker">Nathula Pass · 4,310 m</p>
-      <h2>You reached the top!</h2>
-      <p class="lede">The medicine is delivered. Here is everything you discovered about friction:</p>
+      <p class="kicker">All five experiments done</p>
+      <h2>What you found out about friction</h2>
+      <p class="lede">Each box is one idea from the chapter. Green boxes are the ones you observed yourself.</p>
       <div id="summit-nb"></div>
-      <div class="row center"><button class="btn primary" id="btn-summit-map" data-i18n="map">Map</button></div>
+      <div class="row center"><button class="btn primary" id="btn-summit-map" data-i18n="map">Experiments</button></div>
     </div>
   </section>
+
+  <!-- Key words (glossary): opens over the brief or the pause card. -->
+  <div class="gloss" id="gloss" hidden role="dialog" aria-modal="true" aria-labelledby="gloss-h">
+    <div class="card gloss-card">
+      <header class="gloss-head"><h2 id="gloss-h">Key words</h2><button class="btn primary small" id="btn-gloss-close">Close</button></header>
+      <dl class="gloss-list" id="gloss-list"></dl>
+    </div>
+  </div>
 
   <!-- Phones held upright: the road, pedals and lessons need the width, so ask for landscape. -->
   <div class="rotate" id="rotate" role="alert">
     <div class="rotate-in">
       <svg class="rotate-phone" viewBox="0 0 120 120" aria-hidden="true"><rect x="38" y="14" width="44" height="92" rx="9" fill="none" stroke="#fffdf8" stroke-width="6"/><circle cx="60" cy="94" r="4" fill="#fffdf8"/><path d="M92 30 a40 40 0 0 1 10 34" fill="none" stroke="#ffd27a" stroke-width="6" stroke-linecap="round"/><path d="M96 62 l7 9 l6 -11" fill="none" stroke="#ffd27a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <b>Turn your phone sideways</b>
-      <span>Nathula Hill Climb is played in landscape, so the road, pedals and lessons are big and clear.</span>
+      <span>This simulation is used in landscape, so the road, pedals and lessons are big and clear.</span>
     </div>
   </div>
-  <!-- three.js is bundled locally in lib/ so the game runs with no internet. -->
+  <!-- three.js is bundled locally in js/vendor/ so the simulation runs with no internet. -->
   <script type="importmap">{ "imports": { "three": "./js/vendor/three.module.js" } }</script>
   <script>
     // Browsers block 3D textures and JS modules on file:// pages, so explain how to start it.
     if (location.protocol === 'file:') document.getElementById('splash-t').innerHTML =
-      'Open this game through a local server, not by double-clicking.<br>In this folder run: <b>python3 serve.py</b><br>then open <b>http://localhost:8000</b> (works offline).';
+      'Open this simulation through a local server, not by double-clicking.<br>In this folder run: <b>python3 serve.py</b><br>then open <b>http://localhost:8000</b> (works offline).';
   </script>
   <script type="module" src="./js/main.js"></script>
 </body>

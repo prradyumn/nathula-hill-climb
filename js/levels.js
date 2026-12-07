@@ -1,7 +1,9 @@
-// Five stages from Gangtok to Nathula Pass. Each road is built from segments:
+// Five test roads, one per experiment. Each road is built from segments:
 // [length m, grade (rise/run), surface, bumpiness]. Grades are tuned so that the
 // physics, not a script, decides who makes it: e.g. the wet climb in stage 2 is
 // steeper than smooth tyres can hold, but within what treaded tyres can.
+// Fuel is only part of experiment 5 (friction wasting energy); in 1 to 4 it does not run down,
+// so nothing but the variable being tested decides the result.
 import { Terrain } from './physics.js';
 
 export const STAGES = [
@@ -10,8 +12,8 @@ export const STAGES = [
     concept: 'friction_basic',
     segs: [[40, 0, 'dry', 0.1], [50, 0.08, 'dry', 0.15], [30, -0.05, 'dry', 0.1], [40, 0.12, 'dry', 0.2], [25, 0.0, 'dry', 0.1],
       [35, -0.10, 'dry', 0.15], [30, 0.02, 'dry', 0.3], [50, 0.16, 'dry', 0.2], [30, 0.0, 'dry', 0.1], [40, 0.06, 'dry', 0.1], [30, 0, 'dry', 0]],
-    fuelCans: [120, 260], deco: { houses: 0.6, teastall: [95], chorten: [300], trees: 0.5 },
-    patches: [[167, 182, 'oil']], // diesel spill from a broken-down truck
+    fuelCans: [], fuelRate: 0, deco: { houses: 0.6, teastall: [95], chorten: [300], trees: 0.5 },
+    patches: [[167, 182, 'oil']], // oil patch: almost no grip
     garage: null,
   },
   {
@@ -19,7 +21,7 @@ export const STAGES = [
     concept: 'surface_nature',
     segs: [[40, 0, 'wet', 0.1], [40, 0.10, 'wet', 0.15], [30, -0.04, 'mud', 0.2], [30, 0.06, 'wet', 0.1], [45, 0.31, 'wet', 0.1], [25, 0.02, 'wet', 0.1],
       [35, -0.08, 'mud', 0.2], [30, 0.12, 'mud', 0.15], [30, 0.0, 'wet', 0.1], [42, 0.30, 'wet', 0.1], [30, 0.02, 'wet', 0.1], [30, 0, 'dry', 0]],
-    fuelCans: [140, 300], deco: { houses: 0.3, trees: 0.8, bamboo: 0.5, waterfall: [110, 245] },
+    fuelCans: [], fuelRate: 0, deco: { houses: 0.3, trees: 0.8, bamboo: 0.5, waterfall: [110, 245] },
     garage: { pick: 'tyre', options: ['smooth', 'tread'], answer: 'tread' },
   },
   {
@@ -27,8 +29,8 @@ export const STAGES = [
     concept: 'static_vs_sliding',
     segs: [[40, 0, 'dry', 0.1], [30, 0.06, 'gravel', 0.15], [30, 0.0, 'gravel', 0.2], [85, 0.32, 'gravel', 0.06], [25, 0.03, 'gravel', 0.1],
       [30, -0.12, 'gravel', 0.2], [25, 0.0, 'dry', 0.1], [90, 0.33, 'gravel', 0.06], [30, 0.04, 'gravel', 0.1], [30, 0, 'dry', 0]],
-    fuelCans: [150, 270], deco: { rocks: 1.2, trees: 0.3, debris: [40, 180, 320] },
-    stops: [110, 275], stopKind: 'flagman', // BRO flagman: one-way traffic, the jeep must stop and restart on the climb
+    fuelCans: [], fuelRate: 0, deco: { rocks: 1.2, trees: 0.3, debris: [40, 180, 320] },
+    stops: [110, 275], // STOP signs: the jeep must stop and restart on the climb
     garage: { pick: 'throttle', options: ['full', 'gentle'], answer: 'gentle' },
   },
   {
@@ -36,8 +38,8 @@ export const STAGES = [
     concept: 'pressed_harder',
     segs: [[40, 0, 'snow', 0.05], [40, 0.08, 'snow', 0.1], [30, 0.0, 'snow', 0.1], [70, 0.17, 'snow', 0.05], [30, 0.02, 'snow', 0.1],
       [30, -0.08, 'snow', 0.1], [25, 0.0, 'snow', 0.05], [70, 0.17, 'snow', 0.05], [35, 0.03, 'snow', 0.05], [30, 0, 'snow', 0]],
-    fuelCans: [130, 280], deco: { rocksSnow: 0.8, yak: [60, 200], trees: 0.15, lake: true },
-    stops: [116, 272], stopKind: 'yak', // a yak wanders onto the road at the foot of each climb
+    fuelCans: [], fuelRate: 0, deco: { rocksSnow: 0.8, trees: 0.15, lake: true },
+    stops: [116, 272], // STOP signs at the foot of each climb
     garage: { pick: 'load', options: [0, 500], answer: 500 }, pedalCurve: 2.0,
   },
   {

@@ -1,5 +1,5 @@
-// A stylised Sikkim taxi jeep (two-tone, roof luggage under a blue tarp, khada on the
-// bull bar, prayer flags to the aerial). Built in code from one extruded side profile
+// A stylised jeep (two-tone, roof luggage under a blue tarp, a scarf on the
+// bull bar, flags to the aerial). Built in code from one extruded side profile
 // with real wheel arches, plus a hand-painted canvas skin, so it stays tiny and crisp.
 // Body coordinates: x forward, y up, z across. Wheels sit at x = ±1.30, y = -0.64 (radius 0.40),
 // which is where the physics puts them at rest.
@@ -82,7 +82,7 @@ function paintSkin() {
   // Shoulder highlight and belt pinstripe.
   g.fillStyle = 'rgba(255,255,255,0.28)'; g.fillRect(0, Y(0.36), W, S(0.035));
   g.fillStyle = INK; g.fillRect(0, Y(BELT) - S(0.012), W, S(0.024));
-  g.fillStyle = '#f2c230'; g.fillRect(X(-2.2), Y(-0.06), X(2.25) - X(-2.2), S(0.05)); // thin yellow taxi stripe
+  g.fillStyle = '#f2c230'; g.fillRect(X(-2.2), Y(-0.06), X(2.25) - X(-2.2), S(0.05)); // thin yellow stripe
   // Rocker shadow.
   gr = g.createLinearGradient(0, Y(-0.30), 0, Y(-0.52)); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(20,10,8,0.45)');
   g.fillStyle = gr; g.fillRect(0, Y(-0.30), W, S(0.25));
@@ -92,7 +92,7 @@ function paintSkin() {
   g.beginPath(); g.moveTo(X(-0.55), Y(-0.46)); g.lineTo(X(0.74), Y(-0.46)); g.stroke();
   g.fillStyle = '#2a2f36';
   for (const x of [0.02, -1.30]) { g.beginPath(); g.roundRect(X(x), Y(0.27), S(0.26), S(0.06), S(0.03)); g.fill(); }
-  // Windows with dark frames, glass gradient, reflections and passengers.
+  // Windows with dark frames, glass gradient, reflections and the driver.
   const wins = [
     [[0.10, 0.50], [0.68, 0.50], [0.38, 1.06], [0.10, 1.06]],
     [[-1.02, 0.50], [-0.06, 0.50], [-0.06, 1.06], [-1.02, 1.06]],
@@ -103,7 +103,7 @@ function paintSkin() {
   wins.forEach((w, i) => {
     g.save(); poly(w); g.clip();
     gr = g.createLinearGradient(0, Y(1.06), 0, Y(0.5)); gr.addColorStop(0, '#7fa9c4'); gr.addColorStop(1, '#2b4a62'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
-    // Passengers: driver with a woollen cap; a child behind.
+    // The driver, with a woollen cap.
     const person = (x, y, r, cap, coat) => {
       g.fillStyle = coat; g.beginPath(); g.ellipse(X(x), Y(y - r * 2.1), S(r * 1.7), S(r * 1.5), 0, Math.PI, 0); g.fill();
       g.fillStyle = '#c08560'; g.beginPath(); g.arc(X(x), Y(y), S(r), 0, Math.PI * 2); g.fill();
@@ -113,7 +113,6 @@ function paintSkin() {
       g.beginPath(); g.arc(X(x), Y(y + r * 1.15), S(r * 0.28), 0, 7); g.fill();
     };
     if (i === 0) person(0.30, 0.74, 0.12, '#c63f2c', '#2f6fd0');
-    if (i === 1) person(-0.55, 0.70, 0.10, '#2f9a4a', '#e07a2e');
     // Reflection streaks.
     g.fillStyle = 'rgba(255,255,255,0.30)';
     g.beginPath(); g.moveTo(X(w[0][0] + 0.10), Y(0.5)); g.lineTo(X(w[0][0] + 0.32), Y(0.5)); g.lineTo(X(w[0][0] + 0.62), Y(1.06)); g.lineTo(X(w[0][0] + 0.40), Y(1.06)); g.fill();
@@ -123,7 +122,6 @@ function paintSkin() {
   });
   // Side indicator, small plate-style decal and mud splashes behind the wheels.
   g.fillStyle = '#f29a2e'; g.beginPath(); g.roundRect(X(1.86), Y(0.20), S(0.16), S(0.07), S(0.03)); g.fill();
-  g.fillStyle = CREAM; g.font = `900 ${S(0.13)}px Nunito, sans-serif`; g.textAlign = 'center'; g.fillText('SK · TAXI', X(-0.02), Y(0.08));
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (const wx of [-WX, WX]) for (let k = 0; k < 70; k++) {
     const a = Math.PI * (0.95 + rnd() * 0.9), r = ARCH + 0.02 + rnd() * 0.22, x = wx + Math.cos(a) * r * (a > Math.PI * 1.5 ? 1 : 1.15), y = WY + Math.sin(a) * r * -1 * -1;
@@ -196,7 +194,7 @@ export function buildJeep(grad) {
   const fb = new Mesh(new BoxGeometry(0.16, 0.18, 1.86), dark); fb.position.set(2.30, -0.40, 0); g.add(fb);
   const rbmp = new Mesh(new BoxGeometry(0.14, 0.18, 1.80), dark); rbmp.position.set(-2.22, -0.40, 0); g.add(rbmp);
   const plateC = document.createElement('canvas'); plateC.width = 128; plateC.height = 40; const pg = plateC.getContext('2d');
-  pg.fillStyle = '#f2c230'; pg.fillRect(0, 0, 128, 40); pg.fillStyle = INK; pg.font = '900 22px Nunito, sans-serif'; pg.textAlign = 'center'; pg.fillText('SK 04 T', 64, 28);
+  pg.fillStyle = '#f2c230'; pg.fillRect(0, 0, 128, 40); pg.fillStyle = INK; pg.font = '900 22px Nunito, sans-serif'; pg.textAlign = 'center'; pg.fillText('', 64, 28);
   const pt = new CanvasTexture(plateC); pt.colorSpace = SRGBColorSpace;
   const plate = new Mesh(new PlaneGeometry(0.42, 0.13), new MeshBasicMaterial({ map: pt })); plate.rotation.y = Math.PI / 2; plate.position.set(2.39, -0.40, 0); g.add(plate);
   const bar = (pts, r = 0.035) => { const m = new Mesh(new TubeGeometry(new CatmullRomCurve3(pts.map(p => new Vector3(...p))), 24, r, 8), chrome); g.add(m); return m; };

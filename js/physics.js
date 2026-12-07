@@ -1,4 +1,4 @@
-// 2D vehicle physics for Nathula Hill Climb.
+// 2D vehicle physics for the Friction Hill Climb simulation.
 // Raycast suspension + per-wheel tyre friction with a static limit (mu_s * N)
 // and a smaller sliding value (mu_k * N) once the tyre slips. That one rule is
 // the science of the game: grip = static friction, wheelspin = sliding friction.
@@ -123,7 +123,7 @@ export class Jeep {
       // Engine power used: for fuel, and the share lost as heat in the bearings.
       if (i === 0) {
         const p = Math.abs(T * wh.omega);
-        this.fuel -= (p / 60000 * 0.9 + 0.04) * dt * (this.fuelRate || 1);
+        this.fuel -= (p / 60000 * 0.9 + 0.04) * dt * (this.fuelRate ?? 1);
         this.fuelUsed += p * dt;
       }
       wh.heat += (this.axleDrag * wh.omega * wh.omega * 0.00004 - wh.heat * 0.15) * dt;

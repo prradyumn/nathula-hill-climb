@@ -1,4 +1,4 @@
-// Three.js world for Nathula Hill Climb: painted parallax plates, a 3D road
+// Three.js world for the Friction Hill Climb simulation: painted parallax plates, a 3D road
 // ribbon on a mountain ledge, billboard props, weather, particles, the jeep,
 // science-view force arrows and a cinematic camera director.
 import { BoxGeometry, BufferAttribute, BufferGeometry, Camera, CanvasTexture, CircleGeometry, Color, ConeGeometry, CylinderGeometry, DirectionalLight, DoubleSide, Float32BufferAttribute, Fog, Group, HemisphereLight, InstancedMesh, LineBasicMaterial, LineSegments, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshToonMaterial, MirroredRepeatWrapping, PerspectiveCamera, PlaneGeometry, Points, PointsMaterial, Quaternion, RepeatWrapping, SRGBColorSpace, Scene, ShaderMaterial, Sprite, SpriteMaterial, Line, TextureLoader, Vector3, WebGLRenderer } from 'three';
@@ -210,8 +210,8 @@ export class World {
     this.shadow.rotation.x = -Math.PI / 2; this.shadow.scale.set(2.6, 1.1, 1); scene.add(this.shadow);
     // Fuel cans.
     this.cans = (stage.fuelCans || []).map(x => { const m = this.sprite('fuel', 0.9); m.position.set(x, terrain.height(x) + 0.75, 0); scene.add(m); this.clutter.push(m); return { x, m, taken: false }; });
-    // Flagman gates.
-    this.gates = (stage.stops || []).map(x => stage.stopKind === 'yak' ? this.addYakStop(x) : this.addGate(x));
+    // STOP/GO barriers.
+    this.gates = (stage.stops || []).map(x => this.addGate(x));
     // Particles, weather, arrows.
     this.fx = new Particles(this.low ? 220 : 480); scene.add(this.fx.points);
     this.addWeather(stage.weather); for (const w of [this.rain, this.snow]) if (w) this.clutter.push(w.mesh);
@@ -511,21 +511,14 @@ export class World {
     const arm = new Group(); arm.position.set(0, 1.15, -3.2);
     for (let i = 0; i < 6; i++) { const s = new Mesh(new BoxGeometry(0.16, 0.16, 1.05), new MeshToonMaterial({ color: i % 2 ? '#f4f4f0' : '#d63a32', gradientMap: this.grad })); s.position.z = 0.55 + i * 1.05; arm.add(s); }
     g.add(arm); g.position.set(x + 2.6, y, 0); this.scene.add(g);
-    // Flagman sign: round paddle, STOP (red) / GO (green), text drawn here so it can be translated.
+    // Traffic sign on a pole: round STOP (red) / GO (green), text drawn here so it can be translated.
     const c = document.createElement('canvas'); c.width = c.height = 128; const tex = new CanvasTexture(c); tex.colorSpace = SRGBColorSpace;
-    const fh = 2.3, ff = this.atlas.frames.flagman, fw = ff ? fh * ff.w / ff.h : 1;
     const fy = this.hillY(x + 1.4, -3.9) - 0.12;
-    if (ff) { const fm = this.sprite('flagman', fh); fm.position.set(x + 1.4, fy, -3.9); this.scene.add(fm); }
-    const paddle = new Mesh(new CircleGeometry(0.36, 24), new MeshBasicMaterial({ map: tex, transparent: true })); paddle.position.set(x + 1.4 - fw * 0.26, fy + fh * 0.81, -3.85); this.scene.add(paddle);
-    const sd = this.sprite('debris', 1.7); sd.position.set(x + 7, Math.min(this.hillY(x + 6.2, -4.6), this.hillY(x + 7.8, -4.6)) - 0.15, -4.6); this.scene.add(sd);
-    const sk = this.sprite('sandsack', 0.7); sk.position.set(x - 1.5, this.hillY(x - 1.5, -3.3) - 0.06, -3.3); this.scene.add(sk);
+    const pole = new Mesh(new BoxGeometry(0.1, 2.2, 0.1), new MeshToonMaterial({ color: '#5b636e', gradientMap: this.grad })); pole.position.set(x + 1.4, fy + 1.1, -3.9); this.scene.add(pole);
+    const paddle = new Mesh(new CircleGeometry(0.5, 24), new MeshBasicMaterial({ map: tex, transparent: true })); paddle.position.set(x + 1.4, fy + 2.25, -3.85); this.scene.add(paddle);
     const gate = { x, arm, open: 0, target: 0, paddle: { c, tex }, state: '' };
     this.setPaddle(gate, 'STOP');
     return gate;
-  }
-  addYakStop(x) {
-    const t = this.terrain, m = this.sprite('yak', 2.0); m.position.set(x + 4, t.height(x + 4) - 0.05, 0.6); this.scene.add(m);
-    return { x, kind: 'yak', m, open: 0, target: 0, state: '' };
   }
   setPaddle(gate, word) {
     if (!gate.paddle) return;
@@ -657,9 +650,8 @@ export class World {
     for (const c of this.cans) if (!c.taken) { c.m.position.y = t.height(c.x) + 0.75 + Math.sin(this.time * 3 + c.x) * 0.12; c.m.rotation.y = Math.sin(this.time * 2) * 0.4; }
     // Gates.
     for (const g of this.gates) {
-      g.open += (g.target - g.open) * Math.min(1, dt * (g.kind === 'yak' ? 0.8 : 3));
+      g.open += (g.target - g.open) * Math.min(1, dt * 3);
       if (g.arm) g.arm.rotation.x = -g.open * 1.45;
-      if (g.kind === 'yak') { const gx = g.x + 4 - g.open * 1.5; g.m.position.set(gx, t.height(gx) + this.hillRise(gx, 0.6 - g.open * 7) * Math.min(1, g.open * 1.4) - 0.05 + (g.target ? Math.abs(Math.sin(this.time * 6)) * 0.06 : 0), 0.6 - g.open * 7); g.m.scale.x = g.target ? -1 : 1; }
     }
     this.updateWeather(dt, J);
     this.fx.update(dt, -4);
@@ -693,7 +685,7 @@ export class World {
   // Force arrows. Science view shows N, F, W; a discovery lens chooses its own set, adds labels
   // (crisp HTML tags pinned to the arrows), the slope angle and a spotlight on what matters.
   updateArrows(J, dt = 1 / 60) {
-    const L = this.lens, sc = 1 / 4000, kN = v => (Math.abs(v) / 1000).toFixed(1) + ' kN';
+    const L = this.lens, sc = 1 / 4000, fN = v => (Math.round(Math.abs(v) / 10) * 10).toLocaleString('en-IN') + ' N';
     const want = k => L ? L.arrows.includes(k) : this.scienceView && ['N', 'F', 'W', 'L'].includes(k);
     const VT = { F: 1, W: 1, N0: 1 }; const tags = {}; const tag = (k, x, y, text, color, side = 'r') => { if (L || (this.scienceView && VT[k])) tags[k] = { x, y, text, color, side }; };
     const show = (a, on) => { if (on && !a.g.visible) a.reset(); a.g.visible = on; };
@@ -710,12 +702,12 @@ export class World {
       show(N, want('N') && w.contact && (!L || L.bothN || focus)); show(F, want('F') && w.contact && focus);
       if (!w.contact) return;
       const up = Math.atan2(w.tx, -w.ty), fwd = Math.atan2(w.ty, w.tx), back = fwd + Math.PI, dirF = w.F >= -50 ? fwd : back;
-      if (N.g.visible) { const len = Math.min(2.2, w.N / 7500); N.g.position.set(w.gx, w.gy, 1.8); N.set(len, up); tag('N' + i, w.gx, w.gy + (len + 0.35) * K, (L && L.bothN ? (i ? 'Front' : 'Rear') + ' pressed ' : 'Pressed down ') + kN(w.N), '#0ea5e9', 'c'); }
+      if (N.g.visible) { const len = Math.min(2.2, w.N / 7500); N.g.position.set(w.gx, w.gy, 1.8); N.set(len, up); tag('N' + i, w.gx, w.gy + (len + 0.35) * K, (L && L.bothN ? (i ? 'Front' : 'Rear') + ' pressed ' : 'Pressed down ') + fN(w.N), '#0ea5e9', 'c'); }
       if (F.g.visible) {
         const fl = Math.min(L ? cap : 3.2, Math.abs(w.F) * sc * (L ? 1.0 : 1.4));
         F.g.position.set(w.gx, w.gy + 0.04, 1.86); F.set(fl, dirF);
         const sl = w.slipping && Math.abs(w.vs || 0) > 0.6; F.mat.color.set(sl ? '#f04438' : '#16b364');
-        tag(!L && i ? 'F1' : 'F', w.gx + Math.cos(dirF) * (fl + 0.45) * K, w.gy + 0.04 + Math.sin(dirF) * (fl + 0.45) * K - 0.25 * K, ((L && L.fLabel) || (sl ? 'Sliding friction' : 'Friction')) + ' ' + kN(w.F), sl ? '#f04438' : '#16b364', Math.cos(dirF) >= 0 ? 'r' : 'l');
+        tag(!L && i ? 'F1' : 'F', w.gx + Math.cos(dirF) * (fl + 0.45) * K, w.gy + 0.04 + Math.sin(dirF) * (fl + 0.45) * K - 0.25 * K, ((L && L.fLabel) || (sl ? 'Sliding friction' : 'Friction')) + ' ' + fN(w.F), sl ? '#f04438' : '#16b364', Math.cos(dirF) >= 0 ? 'r' : 'l');
       }
     });
     const P = this.arrows.P, Lm = this.arrows.L, W = this.arrows.W, S = this.arrows.S, R = this.arrows.R;
@@ -723,18 +715,18 @@ export class World {
     if (rw.contact) {
       const fwd = Math.atan2(rw.ty, rw.tx), back = fwd + Math.PI, dirF = rw.F >= -50 ? fwd : back;
       if (P.g.visible) { const pl = Math.max(0.6, Math.min(cap, Math.abs(rw.F) * sc)); P.g.position.set(rw.gx, rw.gy - 0.26 * K, 1.84); P.set(pl, rw.F >= -50 ? back : fwd); tag('P', rw.gx - (pl + 0.5) * K, rw.gy - 0.32 * K, 'Tyre pushes road', '#3d7bff', 'l'); }
-      if (Lm.g.visible) { const d = (L && L.limitDir) === 'fwd' ? fwd : dirF, ll = Math.min(cap, rw.Fmax * sc); Lm.g.position.set(rw.gx, rw.gy + 0.04, 1.82); Lm.set(ll, d); tag('L', rw.gx + Math.cos(d) * (ll + 0.45) * K, rw.gy + (Math.sin(d) * (ll + 0.45) + 0.42) * K, 'Grip limit ' + kN(rw.Fmax), '#7b8796', Math.cos(d) >= 0 ? 'r' : 'l'); }
+      if (Lm.g.visible) { const d = (L && L.limitDir) === 'fwd' ? fwd : dirF, ll = Math.min(cap, rw.Fmax * sc); Lm.g.position.set(rw.gx, rw.gy + 0.04, 1.82); Lm.set(ll, d); tag('L', rw.gx + Math.cos(d) * (ll + 0.45) * K, rw.gy + (Math.sin(d) * (ll + 0.45) + 0.42) * K, 'Grip limit ' + fN(rw.Fmax), '#7b8796', Math.cos(d) >= 0 ? 'r' : 'l'); }
     }
     show(W, want('W'));
-    if (W.g.visible) { const wl = Math.min(L ? 3.2 : 1.9, J.mass * 9.81 * sc * 0.9); W.g.position.set(J.x, J.y + 0.2, 1.8); W.set(wl, -Math.PI / 2); tag('W', J.x + 0.2, J.y - wl * K + 0.2, 'Weight ' + kN(J.mass * 9.81), '#64748b', 'r'); }
+    if (W.g.visible) { const wl = Math.min(L ? 3.2 : 1.9, J.mass * 9.81 * sc * 0.9); W.g.position.set(J.x, J.y + 0.2, 1.8); W.set(wl, -Math.PI / 2); tag('W', J.x + 0.2, J.y - wl * K + 0.2, 'Weight ' + fN(J.mass * 9.81), '#64748b', 'r'); }
     const th = Math.atan(this.terrain.slope(J.x)), down = Math.atan2(-Math.sin(th), -Math.cos(th));
     show(S, !!L && want('S')); show(R, !!L && want('R'));
-    if (S.g.visible) { const pull = J.mass * 9.81 * Math.sin(th), l2 = Math.max(0.5, Math.min(2.6, Math.abs(pull) * sc)); S.g.position.set(J.x - 0.6, J.y + 0.7, 1.8); S.set(l2, down); tag('S', J.x - 0.6 + Math.cos(down) * (l2 + 0.4) * K, J.y + 0.7 + Math.sin(down) * (l2 + 0.4) * K, 'Slope pull ' + kN(pull), '#9b6bff', 'l'); }
+    if (S.g.visible) { const pull = J.mass * 9.81 * Math.sin(th), l2 = Math.max(0.5, Math.min(2.6, Math.abs(pull) * sc)); S.g.position.set(J.x - 0.6, J.y + 0.7, 1.8); S.set(l2, down); tag('S', J.x - 0.6 + Math.cos(down) * (l2 + 0.4) * K, J.y + 0.7 + Math.sin(down) * (l2 + 0.4) * K, 'Weight along slope ' + fN(pull), '#9b6bff', 'l'); }
     if (R.g.visible) {
       const fw = J.wheels[1], v = J.speed || 0;
       const roll = (rw.contact ? SURFACES[rw.surf].roll * rw.N : 0) + (fw.contact ? SURFACES[fw.surf].roll * fw.N : 0) + 1.6 * v * v;
       const rl = Math.min(2.6, 0.8 + roll * sc * 5); R.g.position.set(J.x - 2.2, J.y + 0.5, 1.8); R.set(rl, v >= 0 ? down : down + Math.PI);
-      tag('R', J.x - 2.2 - (rl + 0.4) * K, J.y + 0.5, 'Friction against motion', '#f04438', 'l');
+      tag('R', J.x - 2.2 - (rl + 0.4) * K, J.y + 0.5, 'Rolling friction + air resistance', '#f04438', 'l');
     }
     for (const a of this.arrowList) if (a.g.visible) a.tick(this.realDt || dt);
     // Slope angle wedge at the rear contact.
@@ -844,7 +836,7 @@ export class World {
       this.slipK = (this.slipK || 0) + (slip - (this.slipK || 0)) * Math.min(1, dt * (slip ? 2.5 : 1.5));
       z -= this.slipK * 4; tx -= this.slipK * 1.6; ty -= this.slipK * 0.6;
       if (slip && !this.reduceMotion) this.shake = Math.max(this.shake, 0.06);
-      // Stopped (at a flagman, or thinking): a slow drift so the scene never freezes.
+      // Stopped (at a STOP sign, or thinking): a slow drift so the scene never freezes.
       if (!this.reduceMotion && Math.abs(speed) < 0.3) { x += Math.sin(this.time * 0.35) * 0.7; y += Math.sin(this.time * 0.27) * 0.25; }
       const lean = MathUtils.clamp((J.a - Math.atan(t.slope(J.x))) * 0.22, -0.03, 0.03); // follow the jeep rocking over bumps
       this.rollT = this.reduceMotion ? 0 : MathUtils.clamp(-sl * 0.12 + lean, -0.07, 0.07);

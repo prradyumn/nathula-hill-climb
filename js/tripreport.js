@@ -94,7 +94,7 @@ export async function drawTripReport(root, { trace, events, terrain, finishX, st
     const boxes = [];
     for (const e of events) {
       const X = sx(e.x), Y = sy(terrain.height(e.x));
-      if (e.kind === 'stop') sprite(e.who === 'yak' ? 'yak' : 'flagman', X, Y - 8, e.who === 'yak' ? 30 : 40);
+      if (e.kind === 'stop') { ctx.fillStyle = '#d63a32'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X, Y - 26, 13, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.font = '900 8px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('STOP', X, Y - 25.5); ctx.strokeStyle = '#3a3f46'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X, Y - 13); ctx.lineTo(X, Y - 4); ctx.stroke(); }
       if (e.kind === 'fuel') sprite('fuel', X, Y - 8, 22);
       if (e.kind === 'found') { ctx.fillStyle = '#f2a33a'; ctx.strokeStyle = '#1e2a3a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X, Y - 34, 11, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#1e2a3a'; ctx.font = '900 12px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('✓', X, Y - 33); boxes.push({ x0: X - 12, x1: X + 12, y0: Y - 46, y1: Y - 22 }); }
     }
